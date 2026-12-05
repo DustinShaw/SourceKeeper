@@ -109,5 +109,14 @@ tests/yytjs/
 
 # 内部规范与执行细则（仅本机/双机内部使用，不对外发布）
 安全约定.md
-# 跨机对齐桥接文件（PC2→ERAZER 接管须知，仅随文件同步走，不发布）
+# 跨机对齐桥接文件（双机接管须知，仅随文件同步走，不发布）
 跨机对齐-源管家.md
+
+# README 封面大图（含图片元数据，且 README 已不引用；仅本地保留）
+cover.png
+
+# 依赖未发布 py/ 个人 spider 的本地冒烟/回归测试（干净克隆必失败；
+# 且含真实站点域名 / 个人源文件名，可反推用户订阅 → 红线2）
+tests/test_*smoke.py
+tests/test_nongmin_spider.py
+tests/test_netease_detail.py

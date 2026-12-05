@@ -1,7 +1,3 @@
-<div align="center">
-  <img src="cover.png" alt="SourceKeeper 封面" width="100%" />
-</div>
-
 # 源管家 · SourceKeeper
 
 <div align="center">

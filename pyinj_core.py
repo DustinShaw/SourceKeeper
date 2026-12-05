@@ -1584,7 +1584,7 @@ def classify_unreachable(info):
     返回 (分类, 中文说明)：
       · dns_fail    —— DNS 解析失败，更可能是域名真没了
       · timeout     —— **DNS 通但连接超时**：源常是活的，只是本机网络到不了
-                       （例：咪咕 app.u.nf.migu.cn DNS 正常但 TCP 443 超时）
+                       （例：某音乐站 DNS 正常但 TCP 443 超时）
       · refused     —— 连接被拒，端口关闭或被防火墙 RST
       · http_5xx/4xx—— 服务在但不接受请求
       · proxy_*     —— 代理侧问题（502/504 多为代理拦截，非源失效）
