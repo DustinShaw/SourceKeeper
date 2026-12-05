@@ -4922,7 +4922,7 @@ def probe_py_source(py_path, timeout=PROBE_TIMEOUT_DEFAULT, ext=None, ua=None,
 
 
 def probe_worker_main():
-    """frozen exe 内部入口：PyInjector.exe --pyinj-probe-worker <py_path> <timeout>
+    """frozen exe 内部入口：TVBox源管家.exe --pyinj-probe-worker <py_path> <timeout>
     injector.main() 在解析 CLI 参数前先拦下这个标志。"""
     g = {"__name__": "__pyinj_probe_worker__"}
     exec(compile(_PROBE_WORKER_CODE, "<pyinj_probe_worker>", "exec"), g)

@@ -2806,7 +2806,7 @@ def run_gui():
         def log_msg(self, msg, level="info"):
             # ConfigDialog 没有日志区：容错回退，避免 save() 异常路径报 AttributeError
             try:
-                sys.stderr.write("[PyInjector] %s\n" % msg)
+                sys.stderr.write("[TVBox源管家] %s\n" % msg)
             except Exception:
                 pass
 
@@ -2825,7 +2825,7 @@ def run_gui():
             # 检测类型勾选（共用控制前先选要跑哪些）
             # ⚠️ 命名/提示设计（2026-10-21 用户反馈：这几处让人搞不清区别）：
             #   本组 3 个勾选框 = 「后台批量检测」的子项，共用下方一套 开始/暂停/停止，
-            #   结果写回表格列。深度检测是 URL 可达性的**加强模式**，不是独立功能。
+            #   结果写回表格列。深度检测是连通性快检的**加强模式**，不是独立功能。
             ct = QHBoxLayout()
             ct.setContentsMargins(0, 0, 0, 0)
             ct.setSpacing(14)
@@ -3537,7 +3537,7 @@ def run_gui():
                     if is_lv:
                         lv_item.setForeground(QColor(150, 60, 180))  # 直播源标紫
                 self.table.setItem(r, 6, lv_item)
-                # 第 7 列：URL 可达性（后台线程检测，未完显示「检测中…」；未开始显示「未检测」）
+                # 第 7 列：连通性快检 / 可达（后台线程检测，未完显示「检测中…」；未开始显示「未检测」）
                 key = str(e.get("key", ""))
                 if self._url_scanning and key not in self.url_map:
                     url_item = QTableWidgetItem("检测中…")

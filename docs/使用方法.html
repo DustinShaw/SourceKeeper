@@ -271,10 +271,10 @@ tbody tr:nth-child(even){background:var(--card);}
 <p><strong>Q：检测会很慢吗？</strong> 文件存在性检测秒级；成人检测取决于 .py 数量和大小（一般几秒~十几秒）；URL 检测最慢（每站要联网探测），建议需要时再手动开始，可暂停。</p>
 <p><strong>Q：会不会执行我的爬虫代码？</strong> 不会。所有 .py 都只当文本读取，程序从不执行任何爬虫代码。</p>
 <p><strong>Q：界面怎么自动变深色了？</strong> 程序<strong>跟随系统深浅色</strong>：在 Windows 10/11 开启深色主题后启动即为深色界面，切回浅色再启动即恢复，无需任何手动设置。 （注：Win7 版用的是 Qt5 渲染，只跟随系统主题，不支持跟随深浅色切换。）</p>
-<p><strong>Q：标题栏里的「v2610041344」是什么？</strong> <strong>版本号</strong>，格式为语义化三段式 <code>主.次.修订</code>（如 <code>v1.4.0</code>）。所有窗体（主窗口、各对话框、提示弹窗）标题栏都带这个后缀，一眼就能确认手上是哪一版。</p>
+<p><strong>Q：标题栏里的「v1.4.0」是什么？</strong> <strong>版本号</strong>，格式为语义化三段式 <code>主.次.修订</code>。所有窗体（主窗口、各对话框、提示弹窗）标题栏都带这个后缀，一眼就能确认手上是哪一版。</p>
 <p><strong>Q：「🧹 剔除失效源」会不会误删我的好源？</strong> 不会。它只认两类<strong>明确失效</strong>信号：① 连通性快检判为「不可达」；②「资源」列显示「缺失」。<strong>从没检测过的站点一律不算失效</strong>——如果还没跑过测活 / 连通性快检，这个动作等于什么都不做。默认动作是「<strong>禁用</strong>」（随时可用「启用选中」恢复），要真删得在确认框里显式选「删除」，而且只摘配置项、<strong>不删 .py</strong>。</p>
 <p><strong>Q：合并导入会不会覆盖我现有的 .py？</strong> 不会默认覆盖。目标里已有同名文件时：内容相同 → 直接跳过；<strong>内容不同 → 默认改名</strong>（<code>x.py</code> → <code>x_2.py</code>）并把所有指向它的引用（api / jar / 文件内 import / ext 路径）同步改到新名。只有你在逐文件确认框里主动选「覆盖」，才会先备份（<code>backups/companions/</code>）再覆盖。</p>
-<p><strong>Q：Win7 上提示"缺少 xxx.dll"怎么办？</strong> 请用文件名带 <strong><code>-Win7</code> 后缀</strong>的那一份（当前最近可用版本为 <code>TVBox源管家 v1.3.3-Win7.exe</code>；v1.4.0 需单独构建）。 主程序（Qt6 版，文件名不带后缀）依赖 Python 3.13 / Qt6 的运行库，这两者都要求 Win8 以上，不是打包漏文件。Win7 版走的是 Python 3.9 + Qt5 那一套，才真正支持 Win7；另外确保系统装过 <strong>VC++ 运行库（2015-2019）</strong>。</p>
+<p><strong>Q：Win7 上提示"缺少 xxx.dll"怎么办？</strong> 请用文件名带 <strong><code>-Win7</code> 后缀</strong>的那一份（与标准版同为当前版本，如 <code>TVBox源管家 v1.4.0-Win7.exe</code>）。 主程序（Qt6 版，文件名不带后缀）依赖 Python 3.13 / Qt6 的运行库，这两者都要求 Win8 以上，不是打包漏文件。Win7 版走的是 Python 3.9 + Qt5 那一套，才真正支持 Win7；另外确保系统装过 <strong>VC++ 运行库（2015-2019）</strong>。</p>
 <hr>
 <h2 id="win7">Win7 版怎么来 / 怎么打</h2>
 <p>工程里同一份 <code>injector.py</code> 内含 Qt 绑定兼容层：装得到 PySide6 就走 Qt6，装不到就自动回退 PySide2（Qt5），所以两套 exe 由同一份源码产出。</p>
