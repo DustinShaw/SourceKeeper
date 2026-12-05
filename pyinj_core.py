@@ -1961,7 +1961,7 @@ _SITE_BOOL_TRUE = ("1", "true", "yes", "on")
 _SITE_BOOL_FALSE = ("0", "false", "no", "off", "")
 # ⚠️ 必须是纯 ASCII：urllib 要求 HTTP 头值 latin-1 可编码，放中文会让
 #    所有走 urllib 的请求直接崩（latin-1 codec can't encode）——2026-09-28 踩过。
-_HTTP_UA = "SourceKeeper/1.0 (YuanGuanJia)"
+_HTTP_UA = "TVBoxSourceManager/1.0 (YuanGuanJia)"
 
 
 def infer_type(api, default=3):

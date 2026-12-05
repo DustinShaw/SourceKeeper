@@ -16,6 +16,9 @@ PySide2/Qt5，所以**同一份源码**既能打 Win10+ 版也能打 Win7 版。
   5) PyInstaller 打包：PyInjector-win7.spec -> dist/源管家Win7.exe
   6) 部署冒烟：deploy_win7.py（版本化命名 + 冻结 exe CLI 冒烟 + py.json md5 校验）
 
+注：tests/、tools/、deploy*.py 均为**仅本地保留**的开发辅助文件，不随 GitHub 发布；
+    干净克隆缺这些目录时自动跳过对应步骤（3/4/6），不影响 1/2/5 步产出 exe。
+
 用法：
   python build_win7.py            # 完整流水线
   python build_win7.py --skip-tests
@@ -86,7 +89,12 @@ def main():
         print("⚠️ APP_VERSION=%s 为非标准版本号（节日特别版），跳过日期核对" % ver)
 
     # ---- 3) 测试 ----
-    if "--skip-tests" not in sys.argv:
+    if "--skip-tests" in sys.argv or not os.path.isdir(TESTS):
+        if "--skip-tests" in sys.argv:
+            print("\n== 3) 跳过测试（--skip-tests）==")
+        else:
+            print("\n== 3) 跳过测试（tests/ 未随仓库发布，本地保留才能跑）==")
+    else:
         print("\n== 3) 测试（纯逻辑用例 + Qt5 GUI 冒烟）==")
         env = {"QT_QPA_PLATFORM": "offscreen", "PYTHONIOENCODING": "utf-8",
                "PYTHONPATH": HERE}
@@ -122,20 +130,25 @@ def main():
             print("!! 失败：%s（日志见 %%TEMP%%/*.win7.log）" % " ".join(failed))
             sys.exit(1)
         print("✓ Win7 版测试全部通过")
-    else:
-        print("\n== 3) 跳过测试（--skip-tests）==")
 
     # ---- 4) 文档 HTML（与 build.py 同步产出，带侧边栏书签）----
-    print("\n== 4) 生成文档 HTML（使用方法.html）==")
-    sh([VPY, os.path.join("tools", "md2html.py")])
+    md2html = os.path.join(HERE, "tools", "md2html.py")
+    if os.path.isfile(md2html):
+        print("\n== 4) 生成文档 HTML（使用方法.html）==")
+        sh([VPY, md2html])
+    else:
+        print("\n== 4) 跳过 HTML 生成（tools/ 未随仓库发布，已入库 HTML 直接可用）==")
 
     # ---- 5) 打包 ----
     print("\n== 5) PyInstaller 打包（Qt5）==")
     sh([VPY, "-m", "PyInstaller", "PyInjector-win7.spec", "--noconfirm"])
 
     # ---- 6) 部署 + 冒烟 ----
-    print("\n== 6) 部署冒烟 ==")
-    sh([VPY, "deploy_win7.py"])
+    if os.path.isfile(os.path.join(HERE, "deploy_win7.py")):
+        print("\n== 6) 部署冒烟 ==")
+        sh([VPY, "deploy_win7.py"])
+    else:
+        print("\n== 6) 跳过部署冒烟（deploy_win7.py 仅本地保留；exe 已在 dist/ 产出）==")
     print("\n✅ build_win7.py 全流程完成：源管家 v%s-Win7" % ver)
 
 

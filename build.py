@@ -9,6 +9,9 @@
   3) 文档 HTML：tools/md2html.py 把 使用方法.md 渲染成带侧边栏书签的 使用方法.html
   4) PyInstaller 打包：PyInjector.spec -> dist/源管家.exe
   5) 部署冒烟：deploy.py（版本化 exe + 冻结 CLI 冒烟 + 真实 py.json md5 校验）
+
+注：tests/、tools/、deploy*.py 均为**仅本地保留**的开发辅助文件，不随 GitHub 发布；
+    干净克隆缺这些目录时自动跳过对应步骤（2/3/5），不影响 1/4 步产出 exe。
 用法：
   python build.py            # 完整流水线
   python build.py --skip-tests   # 跳过测试（仅紧急调试用）
@@ -85,7 +88,12 @@ def main():
         print("⚠️ APP_VERSION=%s 为非标准版本号（节日特别版），跳过日期核对" % ver)
 
     # ---- 2) 全量源码测试 ----
-    if "--skip-tests" not in sys.argv:
+    if "--skip-tests" in sys.argv or not os.path.isdir(TESTS):
+        if "--skip-tests" in sys.argv:
+            print("\n== 2) 跳过测试（--skip-tests）==")
+        else:
+            print("\n== 2) 跳过测试（tests/ 未随仓库发布，本地保留才能跑）==")
+    else:
         print("\n== 2) 全量源码测试（offscreen）==")
         tests = sorted(f for f in os.listdir(TESTS)
                        if f.startswith("test_") and f.endswith(".py")
@@ -119,20 +127,25 @@ def main():
             print("!! 失败：%s（日志见 %%TEMP%%/*.log）" % " ".join(failed))
             sys.exit(1)
         print("✓ %d 个测试全部通过" % len(tests))
-    else:
-        print("\n== 2) 跳过测试（--skip-tests）==")
 
     # ---- 3) 文档 HTML（使用方法.md -> 使用方法.html，带侧边栏书签）----
-    print("\n== 3) 生成文档 HTML（使用方法.html）==")
-    sh([VPY, os.path.join("tools", "md2html.py")])
+    md2html = os.path.join(HERE, "tools", "md2html.py")
+    if os.path.isfile(md2html):
+        print("\n== 3) 生成文档 HTML（使用方法.html）==")
+        sh([VPY, md2html])
+    else:
+        print("\n== 3) 跳过 HTML 生成（tools/ 未随仓库发布，已入库 HTML 直接可用）==")
 
     # ---- 4) 打包 ----
     print("\n== 4) PyInstaller 打包 ==")
     sh([VPY, "-m", "PyInstaller", "PyInjector.spec", "--noconfirm"])
 
     # ---- 5) 部署 + 冒烟（含冻结 exe 测试）----
-    print("\n== 5) 部署冒烟 ==")
-    sh([VPY, "deploy.py"])
+    if os.path.isfile(os.path.join(HERE, "deploy.py")):
+        print("\n== 5) 部署冒烟 ==")
+        sh([VPY, "deploy.py"])
+    else:
+        print("\n== 5) 跳过部署冒烟（deploy.py 仅本地保留；exe 已在 dist/ 产出）==")
     print("\n✅ build.py 全流程完成：源管家 v%s" % ver)
 
 

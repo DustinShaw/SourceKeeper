@@ -37,7 +37,7 @@ import time
 import urllib.parse
 
 # 探测 UA：纯 ASCII，避免被站点按语言/编码误判
-_UA = "SourceKeeper/1.0 (YuanGuanJia)"
+_UA = "TVBoxSourceManager/1.0 (YuanGuanJia)"
 
 SCHEMES = ("http", "https", "socks5", "socks5h")
 # 显式写了协议但没写端口时，按**协议标准端口**兜底（与浏览器/curl 一致）；

@@ -1,4 +1,4 @@
-# 源管家 · SourceKeeper
+# 源管家 · TVBoxSourceManager
 
 <div align="center">
 
@@ -9,7 +9,7 @@
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![Platform](https://img.shields.io/badge/platform-Windows%207%20%7C%2010%2B-lightgrey)
 ![Python](https://img.shields.io/badge/python-3.10%2B-informational)
-![Release](https://img.shields.io/github/v/release/DustinShaw/SourceKeeper?color=success)
+![Release](https://img.shields.io/github/v/release/DustinShaw/TVBoxSourceManager?color=success)
 
 [下载 exe](#-下载) · [快速开始](#-快速开始) · [功能一览](#-功能特性) · [从源码构建](#-从源码构建)
 
@@ -57,7 +57,7 @@
 
 从 GitHub Releases 下载最新版本（推荐普通用户）：
 
-**👉 [前往 Releases 页面下载](https://github.com/DustinShaw/SourceKeeper/releases)**
+**👉 [前往 Releases 页面下载](https://github.com/DustinShaw/TVBoxSourceManager/releases)**
 
 | 文件 | 适用系统 |
 | --- | --- |
@@ -109,12 +109,10 @@ python injector.py --live-scan
 | `pyinj_sections.py` 等 | 各功能子模块（**直播源 / 分区管理**、数组重排、分类词库、源测速、网络诊断、JAR 检查、直播表转换、诊断报告、自定义代理、**上传到电视盒子**） |
 | `data/` | 外置词库（`分类词库.txt` / `域名特征库.txt`），分类识别与网络诊断功能依赖，用户可自行编辑，改完重载即生效 |
 | `PyInjector.spec` / `PyInjector-win7.spec` | PyInstaller 打包配置（手工维护，标准版 / Win7 版） |
-| `build.py` / `build_win7.py` | 一键构建脚本（标准版 / Win7 版），含版本核对、全量测试、**文档 HTML 生成** |
-| `tools/md2html.py` | 把 `使用方法.md` 渲染成带侧边栏书签的单文件 `使用方法.html`（零依赖、零 CDN） |
-| `deploy*.py` | 部署与冒烟校验脚本 |
-| `tests/` | 单元测试与 GUI 冒烟测试（PySide6 + PySide2 双链），70+ 个用例 |
+| `build.py` / `build_win7.py` | 一键构建脚本（标准版 / Win7 版），含版本核对、PyInstaller 打包；本地辅助齐全时还会跑测试、生成 HTML、部署冒烟 |
+| `使用方法.html` | 带侧边栏书签的单文件网页版使用方法（已生成，双击即用，无需联网） |
 
-说明：`py/`（用户自备插件脚本）、`py.json`（个人配置）、`data/`（本机词库）、`*.exe`、`dist/`、`build/`、`.workbuddy/` 等不纳入本仓库（见 `.gitignore`），以保持仓库为纯工具源码。
+说明：仓库只保留**构建 exe 与用户使用所需**的文件。`tests/`、`tools/`、`deploy*.py`、`gen_icon.py`、`qt_smoke.py` 等仅供本地开发与回归，不发布；`py/`（用户自备插件脚本）、`py.json`（个人配置）、`*.exe`、`dist/`、`build/`、`.workbuddy/` 等亦不纳入仓库（见 `.gitignore`）。`data/` 词库随 exe 打包，属于必需文件，保留在仓库。干净克隆缺少本地辅助目录时，两个构建脚本会自动跳过测试、HTML 生成与部署冒烟，仍可直接打包 exe。
 
 > **本仓库只发布「纯工具源码」**，不含任何个人源数据与账号凭证。四条红线（均在 `.gitignore` 中落实）：
 > ① 个人影视仓配置文件；② 个人源「仓库目录」（默认 `py/`，可由用户改指到任意目录）；

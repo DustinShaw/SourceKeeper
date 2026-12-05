@@ -74,38 +74,26 @@ regress_all.txt
 regress_check.txt
 _tmp_pl/
 
-# 一次性开发脚本（历史遗留，不入仓库）
+# ============================================================
+# 一次性开发/部署脚本与文档生成工具（非最终程序必需，仅本地保留）
+#   - 发布已改为项目外 git-dir + --work-tree 直推，不再需要部署镜像脚本
+#   - 使用方法.html 已生成并入库，无需在仓库内保留 md2html.py
+# ============================================================
 deploy_v14.py
 diag_adult.py
+deploy*.py
+qt_smoke.py
+safe_test_adult.py
+gen_icon.py
+icon_preview.png
+tools/
 
-# 测试临时抓取目录（抓包响应 / cookie / token / session，含敏感，不入仓库）
-tests/tmp/
-
-# 一次性开发探测/调试脚本（部分内嵌 cookie / 真实 IP / 第三方站点逆向资产，且写死本机绝对路径）
-# 注意：扩展名不限 —— .py / .cjs / .js 全部排除
-# 2026-10-20 补漏：此前只写 *.py，漏掉 63 个 capture_*.cjs / probe_*.cjs / kwjs\*.js
-tests/probe_*
-tests/debug_*
-tests/analyze_*
-tests/capture_*
-tests/parse_*.cjs
-# 2026-12-05 补漏：一次性探测脚本（非 test_ 前缀，含真实公网 IP / 第三方平台
-# API 逆向探测资产 / 抓取的第三方 JS 分析，既有版权/ToS 风险又违反红线4）
-tests/find_*.py
-tests/validate_pyjson.py
-tests/*appinfo*.py
-tests/*client*.py
-# 关键词 JS 模糊测试工具（一次性生成/比对脚本，内含另一台机器的绝对路径）
-tests/kwjs/
-# 模糊测试生成的用例/输出（非源码，体积大且含本机路径）
-tests/kwjs/fuzz_cases.json
-tests/kwjs/fuzz_js_out.json
-# 抓包落地的响应样本与页面快照（含 cookie / token / session，不入仓库）
-tests/*.html
-tests/*.txt
-# 前端资源抓取产物（第三方站点 JS 包，体积大且非本项目源码）
-tests/q91js/
-tests/yytjs/
+# ============================================================
+# tests/ 整个目录仅供本地开发/回归，不发布
+#   - 含真实站点域名、个人源文件名、抓包样本及 cookie/token 风险
+#   - 干净克隆无需测试即可构建；本地仍可跑全量回归
+# ============================================================
+tests/
 
 # 内部规范与执行细则（仅本机/双机内部使用，不对外发布）
 安全约定.md
@@ -114,9 +102,3 @@ tests/yytjs/
 
 # README 封面大图（含图片元数据，且 README 已不引用；仅本地保留）
 cover.png
-
-# 依赖未发布 py/ 个人 spider 的本地冒烟/回归测试（干净克隆必失败；
-# 且含真实站点域名 / 个人源文件名，可反推用户订阅 → 红线2）
-tests/test_*smoke.py
-tests/test_nongmin_spider.py
-tests/test_netease_detail.py
