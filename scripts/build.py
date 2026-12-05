@@ -5,7 +5,7 @@
   1) 版本核对：APP_VERSION 推荐语义化三段式（如 1.0.0）；旧「日期+时间」YYMMDDHHMM 仍支持，
      此时日期部分必须等于今天；其它非标准串（节日特别版）跳过核对
      防止跨天会话沿用旧日期（2026-09-25 教训）
-  2) 全量源码测试：tests/test_*.py（offscreen，venv python；test_v13_exe 依赖打包产物，移到部署后）
+  2) 全量源码测试：tests/test_*.py（offscreen，venv python）
   3) 文档 HTML：_local/tools/md2html.py 把 docs/使用方法.md 渲染成 docs/使用方法.html
   4) PyInstaller 打包：PyInjector.spec -> dist/TVBox源管家.exe
   5) 部署冒烟：_local/dev/deploy.py（版本化 exe + 冻结冒烟 + 真实 py.json md5 校验）
@@ -50,8 +50,6 @@ def _other_binding_tests():
     out = []
     for f in sorted(os.listdir(TESTS)):
         if not (f.startswith("test_") and f.endswith(".py")):
-            continue
-        if f == "test_v13_exe.py":
             continue
         try:
             src = open(os.path.join(TESTS, f), encoding="utf-8", errors="replace").read()
@@ -101,7 +99,6 @@ def main():
         print("\n== 2) 全量源码测试（offscreen）==")
         tests = sorted(f for f in os.listdir(TESTS)
                        if f.startswith("test_") and f.endswith(".py")
-                       and f != "test_v13_exe.py"
                        and not _needs_other_binding(f))
         print("· 跳过另一条 Qt 绑定专属的用例：%s"
               % ", ".join(_other_binding_tests()) or "· 无跳过")

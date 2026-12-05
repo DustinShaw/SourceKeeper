@@ -135,8 +135,7 @@ tbody tr:nth-child(even){background:var(--card);}
     <a href="#sec-7" class="lv2">判重口径（重要）</a>
     <a href="#scene-7">场景 7：把另一份配置合并进来（🔀 合并导入）</a>
     <a href="#scene-8">场景 8：管理直播 / 解析 / 广告等其它分区</a>
-    <a href="#scene-9">场景 9：命令行批处理（脚本/定时任务）</a>
-    <a href="#scene-10">场景 10：把仓库推到电视 / 盒子（📤 上传）</a>
+    <a href="#scene-9">场景 9：把仓库推到电视 / 盒子（📤 上传）</a>
     <a href="#faq">常见问题</a>
     <a href="#win7">Win7 版怎么来 / 怎么打</a>
     <a href="#backup">备份文件一览</a>
@@ -146,7 +145,7 @@ tbody tr:nth-child(even){background:var(--card);}
 <main>
   <div class="top-note">本页由 <code>使用方法.md</code> 自动生成 · v1.4.0 —— 侧边栏可直接跳转章节。</div>
 <h1 id="top">TVBox源管家 使用方法</h1>
-<blockquote><p>绿色单文件 exe，双击即用图形界面（不弹控制台黑窗）。 命令行为高级用法：需用源码 <code>python src/injector.py &lt;参数&gt;</code> 运行（打包后的 exe 只出图形界面）。 本文按「我要做什么」组织，可直接按场景查阅。</p><p>🎉 <strong>当前版本：<code>1.4.0</code></strong>（语义化三段式：主版本.次版本.修订号）。<strong>主窗口与所有对话框的标题栏都带版本后缀</strong>， 例如 <code>D:\myrepo — TVBox源管家 v1.4.0</code>，提示弹窗也会自动补上——想确认版本看标题栏即可。</p><p>两种可执行文件（同一份源码产出，详见文末）： <code>TVBox源管家 v1.4.0.exe</code>（Win10+，Qt6） · <code>TVBox源管家 v1.4.0-Win7.exe</code>（Win7，Qt5）</p></blockquote>
+<blockquote><p>绿色单文件 exe，双击即用图形界面（不弹控制台黑窗）。面向普通用户，无需命令行。 本文按「我要做什么」组织，可直接按场景查阅。</p><p>🎉 <strong>当前版本：<code>1.4.0</code></strong>（语义化三段式：主版本.次版本.修订号）。<strong>主窗口与所有对话框的标题栏都带版本后缀</strong>， 例如 <code>D:\myrepo — TVBox源管家 v1.4.0</code>，提示弹窗也会自动补上——想确认版本看标题栏即可。</p><p>两种可执行文件（同一份源码产出，详见文末）： <code>TVBox源管家 v1.4.0.exe</code>（Win10+，Qt6） · <code>TVBox源管家 v1.4.0-Win7.exe</code>（Win7，Qt5）</p></blockquote>
 <hr>
 <h2 id="first">0. 第一次使用</h2>
 <ol><li>双击 <code>TVBox源管家 v&lt;版本&gt;.exe</code>（本版为 <code>TVBox源管家 v1.4.0.exe</code>；版本号是三段式 <code>主.次.修订</code>）。</li><li>点「选择…」选中<strong>仓库目录</strong>（里面应有配置文件和 <code>py/</code> 文件夹）。</li><li>配置文件一般留空即可——程序会自动识别（主窗口状态标签显示「已加载 xxx.json · 站点 N 个」即成功；窗口标题为「仓库路径 — TVBox源管家 v&lt;版本&gt;」，版本号在所有标题栏与「ℹ 关于」里都能看到）。</li><li>如果你的配置文件不是自动识别到的那一个：<strong>点「配置文件」框右侧的 ▼</strong>，下拉直接列出仓库目录里的全部候选 JSON（py.json 优先），点选即加载；也可以手动输入文件名（如 <code>12.json</code>）后回车，或点「自动识别」重试。切换仓库目录后下拉候选会自动刷新。</li></ol>
@@ -223,7 +222,7 @@ tbody tr:nth-child(even){background:var(--card);}
 <ol><li><strong>源已废弃</strong> → 选中（可多选）→「删除选中」（可同时删掉已不存在的 .py 登记）。</li><li><strong>只是暂时不想用</strong> → 选中 →「禁用选中」。</li><li><strong>文件其实还在，只是文件夹被改名/移动</strong> → 若显示「已找回」，双击该行把 api 改成找回的新路径；或把文件夹改回原名后重新打开列表确认变「正常」。</li></ol>
 <hr>
 <h2 id="scene-6">场景 6：查重 / 去重</h2>
-<ul><li>GUI：表格里<strong>右键任意行 → <code>🔍 查重</code></strong> 查看重复报告；主窗口顶部工具栏的 <strong><code>♻ 去重</code></strong>（与 <code>⚙ 管理站点</code> 同排）一键清理重复项（保留首个，不删 .py）。</li><li>CLI：<code>--check</code> 只报告，<code>--dedup --write</code> 落盘。</li></ul>
+<ul><li>表格里<strong>右键任意行 → <code>🔍 查重</code></strong> 查看重复报告；主窗口顶部工具栏的 <strong><code>♻ 去重</code></strong>（与 <code>⚙ 管理站点</code> 同排）一键清理重复项（保留首个，不删 .py）。</li></ul>
 <h3 id="sec-7">判重口径（重要）</h3>
 <p><strong>不是「name 相同」就算重复，也不是「api 相同」就算重复。</strong> 真正的重复只认下面两条：</p>
 <div class="tw"><table><thead><tr><th>判定</th><th>含义</th><th>处理</th></tr></thead><tbody><tr><td><strong><code>key</code> 重复</strong></td><td>key 是配置主标识，必须唯一 → 结构性冲突</td><td>去重时删后者</td></tr><tr><td><strong><code>(type + api + jar + ext)</code> 四元组全同</strong></td><td>功能上就是同一个站点（重复登记）</td><td>去重时删后者</td></tr></tbody></table></div>
@@ -247,13 +246,7 @@ tbody tr:nth-child(even){background:var(--card);}
 <p>站点之外的顶层数组（<code>lives</code> 直播源列表、<code>parses</code> 解析接口、<code>ads</code> 广告规则、<code>rules</code> 播放规则、<code>flags</code>、<code>ijk</code> 播放器参数）在 <strong>「🧰 工具箱 → 分区管理」</strong> 页统一管理。</p>
 <ol><li>打开工具箱，把「功能」下拉切到 <strong>分区管理</strong>；</li><li>上面会出现若干 Tab（<strong>只显示你配置里确实存在的数组</strong>，例如 <code>电视直播（lives）</code>、<code>播放规则（rules）</code>）；</li><li>每个 Tab 里是一张表：<strong>状态 / 名称·标识 / 地址·摘要</strong>。选中一行后用按钮操作：</li><li><strong>➕ 新增</strong> —— 弹出一个 JSON 对象编辑器（各分区字段不同，直接编辑最直观），填完点确定；</li><li><strong>✏ 编辑</strong>（<strong>双击行</strong>同样能编辑）—— 整体替换这一条，别的条目和注释都不受影响；</li><li><strong>🗑 删除</strong> —— 会先让你确认；</li><li><strong>↑ 上移 / ↓ 下移</strong> —— 调整顺序（只动启用中的条目）；</li><li><strong>🚫 禁用 / ✓ 启用</strong> —— 「禁用」是把该条<strong>注释掉</strong>（<code>/<em> [disabled] … </em>/</code>），宿主程序会忽略它，但内容还留在文件里，随时可恢复；</li><li><strong>↻ 重新载入</strong> —— 重新读盘（期间你在别处改过配置时用）。</li><li>每次操作都会<strong>立即写盘并自动备份</strong>到配置目录的 <code>backups/</code>，状态栏会告诉你备份文件名。</li></ol>
 <blockquote><p>合并导入时来源里的 <code>lives</code> / <code>parses</code> / <code>ads</code> 也能逐条勾选并入（见场景 7）；而 <code>rules</code> / <code>flags</code> / <code>ijk</code> 目前<strong>只能在本页管理</strong>——合并导入不会读取它们。</p></blockquote>
-<hr>
-<h2 id="scene-9">场景 9：命令行批处理（脚本/定时任务）</h2>
-<p>通用格式：<code>TVBox源管家.exe --repo &lt;仓库目录&gt; [--config &lt;配置文件名&gt;] &lt;动作&gt; [--write]</code></p>
-<p><strong>铁律：不带 <code>--write</code> 只预览、不写盘。</strong> 建议先预览确认，再加 <code>--write</code>。</p>
-<div class="tw"><table><thead><tr><th>目的</th><th>命令</th></tr></thead><tbody><tr><td>扫描注入</td><td><code>TVBox源管家.exe --repo D:\myrepo --scan --write</code></td></tr><tr><td>注入指定文件</td><td><code>TVBox源管家.exe --repo D:\myrepo --inject a.py b.py --write</code></td></tr><tr><td>查看站点</td><td><code>TVBox源管家.exe --repo D:\myrepo --list</code></td></tr><tr><td>查重 / 去重</td><td><code>--check</code> / <code>--dedup --write</code></td></tr><tr><td>删除（保留 .py）</td><td><code>--del py_xxx --keep-py --write</code></td></tr><tr><td>改字段</td><td><code>--set py_xxx.adult=1 --write</code></td></tr><tr><td>成人标注</td><td><code>--adult-scan --write</code></td></tr><tr><td>短剧检测 / 批量禁用</td><td><code>--duanju-scan</code> / <code>--duanju-scan --write</code></td></tr><tr><td>直播检测 / 批量禁用</td><td><code>--live-scan</code> / <code>--live-scan --write</code></td></tr><tr><td>URL 检测</td><td><code>--check-url</code></td></tr><tr><td>添加直连 CMS 源</td><td><code>--add-cms https://xxx.com/api.php/provide/vod --write</code></td></tr><tr><td>源测活（含直连）</td><td><code>--probe</code>（type 1 走 HTTP 取分类，type 3 走子进程加载 .py）</td></tr><tr><td>禁用 / 启用</td><td><code>--disable py_a py_b --write</code> / <code>--enable py_a --write</code></td></tr><tr><td>本次运行走代理</td><td>任一命令后加 <code>--proxy http://127.0.0.1:7890</code>（全部网络检测 + 源测活都经它）</td></tr><tr><td>只验证代理是否正常</td><td><code>TVBox源管家.exe --check-proxy --proxy socks5://127.0.0.1:7891</code>（以能否连到 Google 首页为准）</td></tr></tbody></table></div>
-<hr>
-<h2 id="scene-10">场景 10：把仓库推到电视 / 盒子（📤 上传）</h2>
+<h2 id="scene-9">场景 9：把仓库推到电视 / 盒子（📤 上传）</h2>
 <p>前提：电视/盒子是 Android 且已开<strong>「网络调试」</strong>（开发者选项里），电脑上有 <code>adb.exe</code> （放在程序同目录或 <code>platform-tools\adb.exe</code> 里就行；留空会自动查找）。</p>
 <ol><li>打开「🧰 工具箱 → <strong>上传到电视/盒子（ADB）</strong>」；</li><li><strong>设备地址</strong>填盒子 IP（如 <code>192.168.1.9</code>），端口一般 <code>5555</code>，点 <strong>连接并检测</strong>；</li><li><strong>远端目录</strong>默认 <code>/sdcard/</code>，可改成 <code>/sdcard/TVBox/</code>；点 <strong>测试写权限</strong> 确认能写；</li><li>点 <strong>＋ 加入仓库目录</strong> 把整个仓库扫进清单；要传别的配置就点 <strong>＋ 文件…</strong> / <strong>＋ 文件夹…</strong></li></ol>
 <p>（不写死 <code>py.json</code> / <code>py/</code>，仓库之外的配置文件照样能传）；</p>
@@ -264,7 +257,7 @@ tbody tr:nth-child(even){background:var(--card);}
 <h2 id="faq">常见问题</h2>
 <p><strong>Q：改坏了怎么回退？</strong> 每次写盘前都会自动备份：<code>py.json.bak.&lt;时间戳&gt;</code>。把配置目录里对应备份改回 <code>py.json</code> 即可。删错的 .py 在 <code>py_trash/</code> 里。</p>
 <p><strong>Q：扫描提示"缺失 .py"但文件明明在？</strong> 多半是 py 文件夹被改名或移动了。先看「资源」列是否显示「已找回」——是则改 api 路径；否则检查配置文件里 api 写的是否是相对路径 <code>./py/xxx.py</code>。注意直连源（type:1）本来就没有本地 .py，「资源」列显示「直连」属正常。</p>
-<p><strong>Q：怎么添加一个不带 .py 的直连 CMS 源？</strong> 主窗口工具栏点「➕ 添加直连」，粘贴 API 地址（如 <code>https://xxx.com/api.php/provide/vod</code>）即可：程序自动推断 <code>type=1</code>、按域名生成 name 与唯一 key，进待注入列表后可像 .py 一样双击改名字，再「💾 写入配置」。CLI 等价：<code>--add-cms &lt;API地址&gt;</code>。</p>
+<p><strong>Q：怎么添加一个不带 .py 的直连 CMS 源？</strong> 主窗口工具栏点「➕ 添加直连」，粘贴 API 地址（如 <code>https://xxx.com/api.php/provide/vod</code>）即可：程序自动推断 <code>type=1</code>、按域名生成 name 与唯一 key，进待注入列表后可像 .py 一样双击改名字，再「💾 写入配置」。</p>
 <p><strong>Q：URL 检测显示不可达，但 APP 里能看？</strong> 检测默认走你电脑的<strong>直连</strong>网络。若你在公司网/校园网、或该源本身需要代理才能用，就会误报。<strong>从新版起可以填代理</strong>：在检测卡片底部的「🌐 代理服务器」填上你的代理地址、点「🔌 验证」确认能连上 Google 首页，之后所有检测与源测活都会经这个代理出去，误报就没了。它只是提示，不会自动禁用你的源。</p>
 <blockquote><p><strong>「不可达·疑似本机网络」是新加的标注</strong>（橙色，区别于红色的「不可达」）：表示 <strong>DNS 能解析、但连接超时</strong>——典型的"源还活着，只是你这台机器连不上"。程序无法自证源是否存活（超时既可能是被墙，也可能是源挂了），所以只标"疑似"而非直接判死。 遇到橙色项的三个做法：① 换网络或填代理后复测；② <strong>在电视/盒子上实测</strong>（唯一权威判据）；③ 确认电视上能用就<strong>别用「🧹 剔除失效源」删它</strong>，否则会误删好源。 红色「不可达」则是 DNS 解析失败或连接被拒，更可能是源真的失效了。鼠标悬停可看具体原因。</p></blockquote>
 <p><strong>Q：填了代理，怎么确认它真的在起作用？</strong> 点「🔌 验证」：它会<strong>经代理</strong>和<strong>不经代理</strong>各连一次 Google 首页。若提示"<strong>直连不通 → 代理确实在起作用</strong>"，说明代理真的在用；若直连也能打开 Google，只说明代理可用。留空输入框 = 直连（系统里的 <code>HTTP_PROXY</code> 环境变量<strong>不会</strong>被自动跟随，检测到只会在状态栏提示一句）。</p>

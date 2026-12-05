@@ -3,7 +3,7 @@
 =====================================
 纯逻辑、零 Qt 依赖：JSONC 解析、仓库扫描、检测（成人/短剧/直播/URL/文件存在）、
 sites 手术式改写（插入/编辑/启停/删除/去重）、备份轮转。
-由 injector.py（CLI/GUI 入口层）re-export；可直接 `import pyinj_core` 单测。
+由 injector.py（GUI 入口层）re-export；可直接 `import pyinj_core` 单测。
 """
 
 import os
@@ -238,7 +238,7 @@ def insert_into_sites(text, entries):
 
 
 # ----------------------------------------------------------------------------
-# 仓库加载 / 条目收集 / 写入（GUI 与 CLI 共用）
+# 仓库加载 / 条目收集 / 写入
 # ----------------------------------------------------------------------------
 def guess_config_file(repo_dir, hint=None):
     """在仓库目录猜测 spider 单仓配置文件（含 sites 数组的 JSON/JSONC）。
@@ -666,7 +666,7 @@ def check_missing_py_resilient(base_dir, sites, repo_dir=None, cfg_name=CONFIG_N
 def commit_write(repo_dir, raw, entries, switches, cfg_name=CONFIG_NAME):
     """备份并写入。switches: dict(filterable, quickSearch, searchable, type)。
     返回备份文件名（backups/ 目录下，与 backup_and_write 同一套轮转策略）。
-    CLI 与 GUI 的「写入配置」共用此函数，避免两处备份位置各写一套。"""
+    图形界面的「写入配置」与此共用同一套备份策略。"""
     for e in entries:
         e["filterable"] = switches["filterable"]
         e["quickSearch"] = switches["quickSearch"]
@@ -1985,7 +1985,7 @@ def infer_type(api, default=3):
 
 
 def source_type_of(entry):
-    """返回一条站点条目的「有效 type」（用于 GUI/CLI 分流，权威口径）：
+    """返回一条站点条目的「有效 type」（用于类型分流，权威口径）：
     - 条目自带有效 type → 用它（兼容字符串 "py" 等宿主程序变体仍返回原值）
     - 否则按 api 用 infer_type 推断
     返回 int（0/1/3/4）或字符串（变体 type）；无法判断时返回 3。"""
@@ -3729,10 +3729,6 @@ def split_by_adult(raw, sites, adult_keys=None, base_keys=None):
 
 
 # ----------------------------------------------------------------------------
-# CLI 模式（无界面，不依赖 Qt）
-# ----------------------------------------------------------------------------
-
-# ----------------------------------------------------------------------------
 # 源测活：模拟宿主程序加载 py 源（homeContent 分类栏 → 首页影片），判定死源
 # ----------------------------------------------------------------------------
 
@@ -4923,7 +4919,7 @@ def probe_py_source(py_path, timeout=PROBE_TIMEOUT_DEFAULT, ext=None, ua=None,
 
 def probe_worker_main():
     """frozen exe 内部入口：TVBox源管家.exe --pyinj-probe-worker <py_path> <timeout>
-    injector.main() 在解析 CLI 参数前先拦下这个标志。"""
+    这是图形界面测活的内部子进程通道；injector.main() 在启动界面前先拦下这个标志。"""
     g = {"__name__": "__pyinj_probe_worker__"}
     exec(compile(_PROBE_WORKER_CODE, "<pyinj_probe_worker>", "exec"), g)
 
