@@ -365,6 +365,26 @@ dlg.table.selectRow(0)
 ok("预览区渲染出分类标签栏", "鬼片大全" in dlg.preview.text(), dlg.preview.text()[:80])
 ok("预览区带「主页」标签", "主页" in dlg.preview.text())
 ok("预览区带首页样例", "片A" in dlg.preview.text())
+ok("能力标签进入表格", "可分类" in _cell(dlg.table, 0, P.P_CAP)
+   and "可列表" in _cell(dlg.table, 0, P.P_CAP), _cell(dlg.table, 0, P.P_CAP))
+_cap_labels = ("加载", "分类", "列表", "详情", "搜索", "播放地址")
+_cap_missing = [x for x in _cap_labels if x not in dlg.cap_card.text()]
+ok("能力卡展示六阶段", not _cap_missing, _cap_missing)
+ok("能力卡展示检测证据", "鬼片大全" in dlg.cap_card.text()
+   or "片A" in dlg.cap_card.text(), dlg.cap_card.text()[:300])
+ok("汇总包含能力统计", "可搜索" in dlg.lbl_sum.text()
+   and "可播放地址" in dlg.lbl_sum.text(), dlg.lbl_sum.text())
+
+dlg.cap_filter.setCurrentIndex(1)       # 可分类
+dlg._apply_filter()
+ok("按能力筛选：可分类源保留", not dlg.table.isRowHidden(0))
+ok("按能力筛选：死源隐藏", dlg.table.isRowHidden(1),
+   "%s / %s" % (dlg.cap_filter.currentText(),
+                __import__("pyinj_capability").capability_tags(
+                    __import__("pyinj_capability").capability_of_result(
+                        dlg.results.get("k_dead")))))
+dlg.cap_filter.setCurrentText("全部能力")
+ok("恢复全部能力后死源显示", not dlg.table.isRowHidden(1))
 
 dlg.cb_bad.setChecked(True)
 ok("只看死源时隐藏活源", dlg.table.isRowHidden(0), "row0 应隐藏")

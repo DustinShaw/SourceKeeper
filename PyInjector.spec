@@ -46,6 +46,8 @@ a = Analysis(
         # 上传到电视/盒子（ADB）：标准库 subprocess/fnmatch/hashlib/posixpath，
         # 无第三方依赖；显式声明以免日后改惰性导入时丢模块
         'pyinj_upload',
+        # 源能力卡：六阶段结果模型、标签与旧测活结果降级
+        'pyinj_capability',
     ],
     hookspath=[],
     hooksconfig={},

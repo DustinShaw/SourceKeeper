@@ -81,7 +81,7 @@ diag_adult.py
 # 测试临时抓取目录（抓包响应 / cookie / token / session，含敏感，不入仓库）
 tests/tmp/
 
-# 一次性开发探测/调试脚本（部分内嵌 cookie，且写死本机绝对路径）
+# 一次性开发探测/调试脚本（部分内嵌 cookie / 真实 IP / 第三方站点逆向资产，且写死本机绝对路径）
 # 注意：扩展名不限 —— .py / .cjs / .js 全部排除
 # 2026-10-20 补漏：此前只写 *.py，漏掉 63 个 capture_*.cjs / probe_*.cjs / kwjs\*.js
 tests/probe_*
@@ -89,6 +89,12 @@ tests/debug_*
 tests/analyze_*
 tests/capture_*
 tests/parse_*.cjs
+# 2026-12-05 补漏：一次性探测脚本（非 test_ 前缀，含真实公网 IP / 第三方平台
+# API 逆向探测资产 / 抓取的第三方 JS 分析，既有版权/ToS 风险又违反红线4）
+tests/find_*.py
+tests/validate_pyjson.py
+tests/*appinfo*.py
+tests/*client*.py
 # 关键词 JS 模糊测试工具（一次性生成/比对脚本，内含另一台机器的绝对路径）
 tests/kwjs/
 # 模糊测试生成的用例/输出（非源码，体积大且含本机路径）

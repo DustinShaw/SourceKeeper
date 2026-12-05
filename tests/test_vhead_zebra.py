@@ -33,6 +33,10 @@ QMessageBox.warning = staticmethod(lambda *a, **k: QMessageBox.Yes)
 QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.Yes)
 QMessageBox.critical = staticmethod(lambda *a, **k: QMessageBox.Yes)
 QFileDialog.getExistingDirectory = staticmethod(lambda *a, **k: "")
+# ⚠️ 不能全局把 QWidget.show 变 no-op：表格未真正 show 时 viewport 高度锁死 24px
+# （只够 1 行），渲染采样行 2-4 会落到空白区 → 斑马纹断言假失败。
+# 这里暂存原 show，构造 dialog 后恢复并真实 show（见下方），仅 exec 保持不阻塞。
+_ORIG_WIDGET_SHOW = QWidget.show
 QWidget.show = lambda self: None
 QDialog.exec = lambda self: 1
 
@@ -62,12 +66,21 @@ ConfigDialog = g["run_gui"]()
 
 app = QApplication.instance() or QApplication(sys.argv)
 dlg = ConfigDialog(None, tmp, RAW, sites, "py.json", tmp)
-# 行存在即可渲染验证（后台检测只影响文字，不影响底色）
-for _ in range(10):
+# 真实 show 一次：让 viewport / 垂直表头获得正确几何，否则 offscreen 下高度为 24px，
+# 行 2-4 的采样点全落在表格外的空白区，斑马纹断言必然假失败。
+QWidget.show = _ORIG_WIDGET_SHOW
+dlg.resize(800, 500)
+dlg.show()
+for _ in range(20):
     app.processEvents()
 
 t = dlg.table
 t.resize(700, 400)
+# 固定 viewport 与行号列高度 ≥ 4 行，确保四行都被真实渲染
+t.viewport().setFixedHeight(160)
+t.verticalHeader().setFixedHeight(160)
+for _ in range(20):
+    app.processEvents()
 img = QImage(max(700, t.width()), max(400, t.height()), QImage.Format_ARGB32)
 img.fill(0xFFFFFFFF)
 t.render(img)

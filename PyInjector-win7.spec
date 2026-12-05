@@ -47,6 +47,8 @@ a = Analysis(
         'pyinj_proxy',
         # 上传到电视/盒子（ADB）：纯标准库
         'pyinj_upload',
+        # 源能力卡（Qt5 链路与标准版一致）
+        'pyinj_capability',
     ],
     hookspath=[],
     hooksconfig={},

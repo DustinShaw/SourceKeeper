@@ -34,7 +34,7 @@ from datetime import datetime
 # 版本号：常规写作「发布日期+时间」YYMMDDHHMM（build.py 会核对日期部分=今天）；
 # 临时节假日版可直接写标记串（如“2026 国庆特别版”），build.py 检测到非 10 位数字
 # 会自动跳过日期核对并给出提示。恢复常规发版时改回 YYMMDDHHMM 即可。
-APP_VERSION = "1.3.3"        # 语义化三段式版本（major.minor.patch；exe 名「源管家 v<版本>.exe」）
+APP_VERSION = "1.4.0"        # 语义化三段式版本（major.minor.patch；exe 名「源管家 v<版本>.exe」）
                              # 历史：2026-10-10 之前用 YYMMDDHHMM 时间戳，本版起统一为三段式。
 APP_NAME = "源管家"             # 应用名（窗口标题基础名；版本号移入「关于」）
 APP_TITLE = APP_NAME            # 主窗口标题基础名（实际标题 = 仓库路径 — 源管家）
@@ -145,6 +145,7 @@ import pyinj_playlist  # noqa: F401
 import pyinj_report    # noqa: F401
 import pyinj_proxy     # noqa: F401
 import pyinj_upload    # noqa: F401
+import pyinj_capability  # noqa: F401
 
 
 
@@ -531,18 +532,24 @@ def run_cli(argv):
             r, _is_py = probe_source(e, base_dir=base_dir, timeout=PROBE_TIMEOUT_DEFAULT,
                                    ext=e.get("ext"))
             lvl, verdict = source_verdict(r)
+            cap = pyinj_capability.capability_of_result(r)
+            cap_txt = pyinj_capability.capability_brief(cap, limit=6)
             if lvl == "ok":
-                print("  ✓ %-18s 活源  分类 %d 个 | %s | 首页 %d 部"
+                print("  ✓ %-18s 活源  分类 %d 个 | %s | 列表 %d 部 | 能力 %s"
                       % (key, len(r.get("classes") or []),
-                         " · ".join((r.get("classes") or [])[:6]), r.get("videos", 0)))
+                         " · ".join((r.get("classes") or [])[:6]),
+                         r.get("videos", 0), cap_txt))
             elif lvl == "bad":
                 dead.append(key)
-                print("  ✗ %-18s 死源  %s" % (key, "分类为空（宿主程序里不会显示分类栏）"))
+                print("  ✗ %-18s 死源  %s | 能力 %s"
+                      % (key, "分类为空（宿主程序里不会显示分类栏）", cap_txt))
             elif lvl == "none":
-                print("  ? %-18s %s" % (key, r.get("error") or "无资源"))
+                print("  ? %-18s %s | 能力 %s"
+                      % (key, r.get("error") or "无资源", cap_txt))
             else:
                 dead.append(key)
-                print("  ! %-18s 异常  %s" % (key, r.get("error", "")))
+                print("  ! %-18s 异常  %s | 能力 %s"
+                      % (key, r.get("error", ""), cap_txt))
         print("\n测活完成。" + ("死源 %d 个，可用 --disable KEY 注释禁用：%s"
                                 % (len(dead), " ".join(dead)) if dead else "未发现死源。"))
         return 0
@@ -5551,7 +5558,7 @@ def run_gui():
                 self.decisions[rel_item.text()] = dec
             self.accept()
 
-    # ---- 源测活：模拟宿主程序加载 py 源（homeContent 分类栏 → 首页影片），判定死源 ----
+    # ---- 源测活：能力链（加载/分类/列表/详情/搜索/播放地址）----
     def _probe_esc(s):
         """HTML 转义：分类名里可能带 & < >。"""
         return str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
@@ -5612,7 +5619,8 @@ def run_gui():
     class _ProbeDialog(QDialog):
         """源测活结果：表格 + 模拟宿主程序顶部那一排分类标签（截图里的红框区）。"""
 
-        P_NAME, P_VERDICT, P_CLASSES, P_TABS, P_VIDEOS, P_NOTE = 0, 1, 2, 3, 4, 5
+        P_NAME, P_VERDICT, P_CLASSES, P_TABS, P_VIDEOS, P_NOTE, P_CAP = (
+            0, 1, 2, 3, 4, 5, 6)
 
         def __init__(self, parent, items):
             super().__init__(parent)
@@ -5625,23 +5633,24 @@ def run_gui():
             self.base_dir = getattr(parent, "base_dir", None)
             self._key2idx = dict((it[0], i) for i, it in enumerate(items))  # key -> items 下标
             self._sort_col, self._sort_asc = -1, True
-            self.setWindowTitle(tagged_title("🩺 源测活（模拟宿主程序加载）"))
-            self.resize(920, 580)
+            self.setWindowTitle(tagged_title("🩺 源能力卡（测活）"))
+            self.resize(1120, 650)
             root = QVBoxLayout(self)
 
             tip = QLabel(
-                "<b>测活原理</b>　按 type 路由：直连 CMS(type:1) 走 HTTP 取分类栏；"
-                "Spider(type:3) 在子进程里加载 .py → 调 homeContent 取分类栏"
-                "（即宿主程序顶部那一排标签）→ 再取首页影片；<b>分类栏出不来 = 死源</b>。"
+                "<b>能力卡</b>　按能力链检测：加载 → 分类 → 列表 → 详情 → 搜索 → 播放地址。"
+                "“未检测 / 未实现 / 空结果”分别记录，不把没测到等同于源不支持。"
+                "<b>分类栏出不来 = 死源</b>；后续阶段失败只表示对应能力未通过本次检测。"
                 "<br><b>操作提示</b>　💡 双击一行 = 按 type 打开对应目标（本地 .py / 所依赖的 jar / API 链接）；"
                 "右键 = 编辑配置 / 打开目标（按 type）/ 禁用 / 删除。")
             tip.setTextFormat(Qt.RichText)
             tip.setWordWrap(True)
             root.addWidget(tip)
 
-            self.table = QTableWidget(len(items), 6)
+            self.table = QTableWidget(len(items), 7)
             self.table.setHorizontalHeaderLabels(
-                ["名称", "判定", "分类数", "分类标签预览（宿主程序红框区）", "首页影片", "说明"])
+                ["名称", "判定", "分类数", "分类标签预览（宿主程序红框区）",
+                 "列表数量", "说明", "能力标签"])
             self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
             self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
             self.table.verticalHeader().setVisible(False)
@@ -5649,6 +5658,7 @@ def run_gui():
                 hh = self.table.horizontalHeader()
                 hh.setSectionResizeMode(self.P_TABS, QHeaderView.Stretch)
                 hh.setSectionResizeMode(self.P_NAME, QHeaderView.ResizeToContents)
+                hh.setSectionResizeMode(self.P_CAP, QHeaderView.ResizeToContents)
                 # 点击表头排序：手动触发（不开 setSortingEnabled——那会让测活中
                 # 数据一更新就整表重排，行来回跳），并配合 UserRole 锚定行↔站点
                 hh.sectionClicked.connect(self._header_sort)
@@ -5665,12 +5675,21 @@ def run_gui():
                 pass
             root.addWidget(self.table, 1)
             for r, (k, name, _e2, _api, _e) in enumerate(items):
-                for c in range(6):
+                for c in range(7):
                     self._set(r, c, name if c == self.P_NAME else
                               ("待测…" if c == self.P_VERDICT else ""))
                 nit = self.table.item(r, self.P_NAME)
                 if nit is not None:
                     nit.setData(Qt.UserRole, str(k))   # 排序后行号会变，行↔key 靠这个锚定
+
+            self.cap_card = QLabel("选中一行查看该源的能力卡")
+            self.cap_card.setWordWrap(True)
+            self.cap_card.setTextFormat(Qt.RichText)
+            self.cap_card.setStyleSheet(
+                "padding:8px; border:1px solid %s; border-radius:6px;"
+                % ("#3a4048" if IS_DARK else "#dde3ea"))
+            self.cap_card.setMinimumHeight(112)
+            root.addWidget(self.cap_card)
 
             # 模拟宿主程序的分类标签栏（选中行的完整预览）
             self.lbl_prev = QLabel("选中一行查看该源的完整分类栏")
@@ -5691,10 +5710,18 @@ def run_gui():
             self.btn_start_sel.setEnabled(False)
             self.cb_bad = QCheckBox("只看死源/异常")
             self.cb_bad.stateChanged.connect(self._apply_filter)
+            self.cap_filter = QComboBox()
+            self.cap_filter.addItems([
+                "全部能力", "可列表", "可详情", "可搜索",
+                "可播放地址", "部分可用", "未检测",
+            ])
+            self.cap_filter.currentIndexChanged.connect(self._apply_filter)
             hb.addWidget(self.btn_start)
             hb.addWidget(self.btn_start_sel)
             hb.addWidget(self.btn_stop)
             hb.addWidget(self.cb_bad)
+            hb.addWidget(QLabel("能力："))
+            hb.addWidget(self.cap_filter)
             hb.addStretch(1)
             self.lbl_sum = QLabel("")
             hb.addWidget(self.lbl_sum)
@@ -5788,6 +5815,45 @@ def run_gui():
                     '<td style="padding:4px 10px;"><b>主页</b></td>'
                     + cells + more + "</tr></table>")
 
+        def _capability_html(self, cap):
+            """能力卡：六阶段状态 + 标签 + 真实检测证据。"""
+            dark = bool(IS_DARK)
+            muted = "#9aa4b0" if dark else "#6b7683"
+            border = "#3a4048" if dark else "#dde3ea"
+            colors = {
+                "ok": "#2e7d32" if not dark else "#7ee081",
+                "partial": "#b26a00" if not dark else "#ffc46b",
+                "empty": "#b26a00" if not dark else "#ffc46b",
+                "fail": "#c0392b" if not dark else "#ff8a80",
+                "missing": muted,
+                "unsupported": muted,
+                "not_tested": muted,
+                "pending": muted,
+            }
+            tags = pyinj_capability.capability_tags(cap)
+            summary = pyinj_capability.capability_summary(cap)
+            tag_html = " ".join(
+                '<span style="background:%s; color:%s; padding:2px 8px; '
+                'border-radius:8px;">%s</span>'
+                % ("#e8f3e9" if not dark else "#28382b",
+                   "#2e7d32" if not dark else "#9be5a0", _probe_esc(t))
+                for t in tags) or '<span style="color:%s;">暂无能力标签</span>' % muted
+            cells = []
+            for row in pyinj_capability.capability_rows(cap):
+                color = colors.get(row["status"], muted)
+                text = _probe_esc(row["text"])
+                cells.append(
+                    '<td style="border:1px solid %s; padding:5px 8px; '
+                    'vertical-align:top;"><b>%s</b><br>'
+                    '<span style="color:%s;">%s</span></td>'
+                    % (border, _probe_esc(row["label"]), color, text))
+            chain = '<table cellspacing="3"><tr>%s</tr></table>' % "".join(cells)
+            return (
+                '<div><b>能力卡</b>　<span style="color:%s;">%s</span></div>'
+                '<div style="margin:6px 0;">%s</div>%s'
+                % (muted, _probe_esc(summary), tag_html, chain)
+            )
+
         def _show_detail(self):
             r = self.table.currentRow()
             key = self._key_at(r)
@@ -5799,10 +5865,15 @@ def run_gui():
             if not res:
                 self.lbl_prev.setText("“%s”：尚未测到（等待中）" % name)
                 self.preview.setText("")
+                self.cap_card.setText(
+                    '<b>能力卡</b>　<span style="color:%s;">尚未检测</span>'
+                    % ("#9aa4b0" if IS_DARK else "#6b7683"))
                 return
             lvl, verdict = source_verdict(res)
+            cap = pyinj_capability.capability_of_result(res)
             names = res.get("classes") or []
             note = str(res.get("note") or "")
+            self.cap_card.setText(self._capability_html(cap))
             self.lbl_prev.setText("“%s” 在宿主程序里的分类栏（%s）" % (name, verdict))
             if not names:
                 txt = res.get("error") or "分类为空：宿主程序里不会显示分类栏，判为死源。"
@@ -6026,6 +6097,7 @@ def run_gui():
                     self._set(r, self.P_TABS, "")
                     self._set(r, self.P_VIDEOS, "")
                     self._set(r, self.P_NOTE, "")
+                    self._set(r, self.P_CAP, "")
             self.prog.setRange(0, max(1, len(subset)))
             self.prog.setValue(0)
             self.btn_start.setEnabled(False)
@@ -6072,6 +6144,12 @@ def run_gui():
                           (" · ".join(names[:8]) + ("…" if len(names) > 8 else ""))
                           if names else "")
                 self._set(r, self.P_VIDEOS, str(res.get("videos", 0)) if res.get("ok") else "")
+                cap = pyinj_capability.capability_of_result(res)
+                self._set(r, self.P_CAP,
+                          pyinj_capability.capability_brief(cap, limit=4),
+                          self._color("ok" if
+                                      pyinj_capability.step_status(cap, "player") == "ok"
+                                      else "err"))
                 note = "" if lvl == "ok" else (res.get("error") or "分类为空，无标签栏")
                 self._set(r, self.P_NOTE, note, self._color(lvl))
             self._apply_filter()
@@ -6093,6 +6171,7 @@ def run_gui():
 
         def _summary(self):
             ok = bad = err = 0
+            searchable = playable = full = 0
             for r in self.results.values():
                 lvl, _v = source_verdict(r)
                 if lvl == "ok":
@@ -6101,8 +6180,18 @@ def run_gui():
                     bad += 1
                 elif lvl == "err":
                     err += 1
-            self.lbl_sum.setText("活源 %d · 死源 %d · 异常 %d（共 %d）"
-                                 % (ok, bad, err, len(self.items)))
+                cap = pyinj_capability.capability_of_result(r)
+                if pyinj_capability.step_status(cap, "search") == "ok":
+                    searchable += 1
+                if pyinj_capability.step_status(cap, "player") == "ok":
+                    playable += 1
+                chain = ("class", "list", "detail", "search", "player")
+                if all(pyinj_capability.step_status(cap, n) == "ok"
+                       for n in chain):
+                    full += 1
+            self.lbl_sum.setText(
+                "活源 %d · 死源 %d · 异常 %d · 完整能力 %d · 可搜索 %d · 可播放地址 %d（共 %d）"
+                % (ok, bad, err, full, searchable, playable, len(self.items)))
 
         def _apply_filter(self):
             only_bad = False
@@ -6111,8 +6200,24 @@ def run_gui():
             except Exception:
                 pass
             for r in range(self.table.rowCount()):
-                lvl = self._row_level.get(self._key_at(r))
+                key = self._key_at(r)
+                lvl = self._row_level.get(key)
                 hide = only_bad and not (lvl in ("bad", "err"))
+                try:
+                    cap_name = self.cap_filter.currentText()
+                except Exception:
+                    cap_name = "全部能力"
+                if cap_name and cap_name != "全部能力":
+                    res = self.results.get(key)
+                    cap = (pyinj_capability.capability_of_result(res)
+                           if res else None)
+                    tags = pyinj_capability.capability_tags(cap) if cap else []
+                    if cap_name == "未检测":
+                        hide = hide or bool(res)
+                    elif cap_name == "部分可用":
+                        hide = hide or cap_name not in tags
+                    else:
+                        hide = hide or cap_name not in tags
                 try:
                     self.table.setRowHidden(r, hide)
                 except Exception:

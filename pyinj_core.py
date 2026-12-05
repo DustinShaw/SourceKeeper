@@ -18,9 +18,11 @@ import urllib.request
 import urllib.error
 import subprocess
 import tempfile
+import time
 from datetime import datetime
 
 import pyinj_proxy as _proxy_mod   # 自定义代理服务器（全部网络请求统一出口）
+import pyinj_capability as _cap_mod
 
 CONFIG_NAME = "py.json"
 
@@ -1667,8 +1669,10 @@ def check_url_reachable(url, tcp_timeout=2.5, http_timeout=4.0, proxy=None):
         if ok:
             return True, info, ""
         if info:
-            # timeout 是「疑似本机网络」的关键信号，优先级高于后续 HTTP 的笼统错误
-            if last_err == "timeout":
+            # 关键信号优先级：timeout（疑似本机网络）/ dns_fail（域名解析失败）高于
+            # 后续 HTTP 的笼统 4xx/5xx——本机 DNS 拦截常把不存在的域名返回 503，
+            # 若让 http:503 覆盖 dns_fail，会把「域名没了」误标成「服务拒绝」。
+            if last_err.startswith(("timeout", "dns_fail")):
                 continue
             last_err = info
     return False, "", last_err
@@ -3746,7 +3750,7 @@ _PROBE_WORKER_CODE = r'''
 """源测活 worker：在独立子进程里，按宿主程序的方式加载一个 py 源。
 用法: python <file> <py_path> <timeout>       （frozen: exe --pyinj-probe-worker <py_path> <timeout>）
 输出: 标记行 + 单行 JSON。任何异常都转成 JSON，绝不以非零退出崩掉父进程。"""
-import io, json, os, sys, time, socket, threading, urllib.request
+import io, json, os, re, sys, time, socket, threading, urllib.request
 
 UA = os.environ.get("PYINJ_PROBE_UA", "")
 EXT_RAW = os.environ.get("PYINJ_PROBE_EXT", "")
@@ -3993,6 +3997,143 @@ def _classes_of(data):
     return out
 
 
+def _capability():
+    """能力卡初始结构；所有阶段先标为未检测，避免把失败或跳过伪装成正常。"""
+    names = ("load", "class", "list", "detail", "search", "player")
+    return {
+        "version": 1,
+        "style": "",
+        "ext_supplied": bool(EXT_RAW),
+        "steps": {
+            name: {"status": "not_tested", "note": "", "count": None,
+                   "via": "", "evidence": {}}
+            for name in names
+        },
+        "tags": [],
+        "summary": "",
+    }
+
+
+def _mark(cap, name, status, note="", count=None, via="", evidence=None):
+    cap["steps"][name] = {
+        "status": status,
+        "note": str(note or "")[:300],
+        "count": count,
+        "via": str(via or "")[:80],
+        "evidence": evidence if isinstance(evidence, dict) else {},
+    }
+
+
+def _has_method(obj, name):
+    try:
+        return callable(getattr(obj, name, None))
+    except Exception:
+        return False
+
+
+def _list_of(value):
+    value = _as_dict(value)
+    if not isinstance(value, dict):
+        return []
+    lst = value.get("list") or value.get("videos") or []
+    return lst if isinstance(lst, list) else []
+
+
+def _title_of(item):
+    if not isinstance(item, dict):
+        return ""
+    return str(item.get("vod_name") or item.get("title") or
+               item.get("name") or "").strip()
+
+
+def _id_of(item):
+    if not isinstance(item, dict):
+        return ""
+    return str(item.get("vod_id") or item.get("vodId") or
+               item.get("id") or item.get("videoId") or "").strip()
+
+
+def _first_detail(value):
+    value = _as_dict(value)
+    if isinstance(value, dict):
+        lst = value.get("list") or value.get("videos") or []
+        if isinstance(lst, list) and lst and isinstance(lst[0], dict):
+            return lst[0]
+        if any(k in value for k in
+               ("vod_play_url", "vod_play_from", "playUrl", "url")):
+            return value
+    return None
+
+
+def _episode_count(detail):
+    if not isinstance(detail, dict):
+        return 0
+    lst = detail.get("episodes") or detail.get("list")
+    if isinstance(lst, list):
+        return len(lst)
+    raw = detail.get("vod_play_url") or detail.get("playUrl") or ""
+    if isinstance(raw, str) and raw.strip():
+        first = raw.split("$$$", 1)[0]
+        return len([x for x in first.split("#") if x.strip()])
+    return 0
+
+
+def _url_from_value(value):
+    """从播放字段/playerContent 返回中取第一条 URL 与可选集名。"""
+    if isinstance(value, str):
+        s = value.strip()
+        if not s:
+            return "", ""
+        groups = s.split("$$$", 1)[0]
+        first = groups.split("#", 1)[0]
+        if "$" in first:
+            name, url = first.rsplit("$", 1)
+            return url.strip(), name.strip()
+        return first.strip(), ""
+    if isinstance(value, list):
+        for item in value:
+            url, name = _url_from_value(item)
+            if url:
+                return url, name
+        return "", ""
+    if isinstance(value, dict):
+        for key in ("url", "playUrl", "play_url", "src"):
+            if value.get(key):
+                url, name = _url_from_value(value.get(key))
+                if url:
+                    return url, name
+        for key in ("data", "list", "videos", "episodes"):
+            if value.get(key):
+                url, name = _url_from_value(value.get(key))
+                if url:
+                    return url, name
+    return "", ""
+
+
+def _play_info(detail):
+    if not isinstance(detail, dict):
+        return "", "", ""
+    from_raw = ""
+    raw_from = (detail.get("vod_play_from") or detail.get("playFrom") or
+                detail.get("play_from") or "")
+    if isinstance(raw_from, str):
+        from_raw = raw_from.split("$$$", 1)[0].strip()
+    for key in ("vod_play_url", "playUrl", "play_url", "url"):
+        if detail.get(key):
+            url, episode = _url_from_value(detail.get(key))
+            if url:
+                return url, episode, from_raw
+    return "", "", from_raw
+
+
+def _player_kind(url):
+    low = str(url or "").lower()
+    for kind in ("m3u8", "mp4", "flv", "mkv", "avi", "wmv", "m4a", "json"):
+        if re.search(r"\.%s(?:$|[?#&])" % kind, low):
+            return kind
+    return "直链" if low.startswith(("http://", "https://", "/")) else "未知"
+
+
 def _videos(obj, classes):
     """首页影片：宿主程序主页走 homeVideoContent；拿不到再退到第一个分类的第一页。"""
     try:
@@ -4022,7 +4163,9 @@ def _videos(obj, classes):
 
 def main():
     out = {"ok": False, "alive": False, "classes": [], "videos": 0,
-           "titles": [], "via": "", "style": "", "error": "", "note": ""}
+           "titles": [], "via": "", "style": "", "error": "", "note": "",
+           "capability": _capability(), "_ext_supplied": bool(EXT_RAW)}
+    cap = out["capability"]
     try:
         args = sys.argv[1:]
         if args and args[0] == "--pyinj-probe-worker":
@@ -4037,19 +4180,25 @@ def main():
         _install_net_defaults(budget)
         _install_ua_defaults()
         # 预算分配：「加载 + 分类栏」共用一个主预算（它们一起决定死活），
-        # 首页影片只占小头（锦上添花）。
+        # 列表和后续能力链分享剩余预算。
         # 加载阶段绝不单独切短预算 —— 不少源在 import / init 里就要发请求
         # （曾因给加载只留 7s 把活源「电影人生」误杀成异常）。
-        main_budget = max(12, int(budget * 0.80))
-        vid_budget = max(3, int(budget * 0.20))
+        main_budget = max(12, int(budget * 0.55))
+        list_budget = max(4, int(budget * 0.15))
+        deep_budget = max(6, int(budget * 0.30))
 
         # ---- 阶段 0：加载源（模块级代码 / init 也可能发请求）----
         t_mark = time.time()
         loaded, err = _with_budget(lambda: _load(py_path), main_budget)
         if err is not None:
+            _mark(cap, "load", "fail",
+                  "加载超时" if err == "timedout" else
+                  "%s: %s" % (type(err).__name__, err))
             raise (TimeoutError("加载源超时 %ss" % main_budget) if err == "timedout" else err)
         obj, style = loaded
         out["style"] = style
+        cap["style"] = style
+        _mark(cap, "load", "ok", via=style)
 
         # ---- 阶段 1：分类栏（宿主程序红框那一排；它出来才算活源）----
         # 用主预算的**剩余**时间，加载慢的源仍有足够时间取分类
@@ -4058,23 +4207,32 @@ def main():
             lambda: _as_dict(_try_call(obj, "homeContent", [(True,), (False,), ()])),
             home_budget)
         if err is not None:
+            _mark(cap, "class", "fail",
+                  "homeContent 超时" if err == "timedout" else
+                  "%s: %s" % (type(err).__name__, err))
             if err == "timedout":
                 raise TimeoutError("homeContent 超时 %ss（源卡住/网络不通）" % home_budget)
             raise err
         if not isinstance(data, dict):
+            _mark(cap, "class", "fail",
+                  "返回类型为 %s" % type(data).__name__)
             raise ValueError("homeContent 未返回对象（%s）" % type(data).__name__)
         raw = [c for c in (data.get("class") or data.get("classes") or [])
                if isinstance(c, dict)]
         out["classes"] = _classes_of(data)[:80]
+        _mark(cap, "class", "ok" if out["classes"] else "empty",
+              count=len(out["classes"]), via="homeContent",
+              evidence={"classes": list(out["classes"][:20])})
         # 判别口径：分类栏出得来（宿主程序红框区有内容）才算活源
         out["alive"] = bool(out["classes"])
         out["ok"] = True
 
-        # ---- 阶段 2：首页影片（仅作参考；超时/失败不影响上面的死活判定）----
-        box, err = _with_budget(lambda: _videos(obj, raw), vid_budget)
+        # ---- 阶段 2：列表（超时/失败不影响上面的死活判定）----
+        box, err = _with_budget(lambda: _videos(obj, raw), list_budget)
         if err is not None:
             why = "超时" if err == "timedout" else ("%s: %s" % (type(err).__name__, err))
             out["note"] = "首页影片未取到（%s）——分类栏正常，不影响活源判定" % why[:120]
+            _mark(cap, "list", "fail", out["note"])
         else:
             lst, via = box or ([], "")
             out["videos"] = len(lst)
@@ -4084,6 +4242,102 @@ def main():
                     t = v.get("vod_name") or v.get("title") or v.get("name") or ""
                     if t:
                         out["titles"].append(str(t))
+            has_list_method = (_has_method(obj, "homeVideoContent") or
+                               _has_method(obj, "categoryContent"))
+            _mark(cap, "list", "ok" if lst else
+                  ("empty" if has_list_method else "missing"),
+                  count=len(lst), via=via,
+                  evidence={"titles": list(out["titles"][:12])})
+
+        # ---- 阶段 3-5：详情 / 搜索 / 播放地址（能力卡，不参与死活判定）----
+        first_video = next((v for v in (lst if err is None else [])
+                            if isinstance(v, dict)), None)
+        title = _title_of(first_video) if first_video else (
+            out["titles"][0] if out["titles"] else "")
+        vod_id = _id_of(first_video) if first_video else ""
+        detail_obj = None
+
+        detail_budget = max(2, min(12, deep_budget // 3))
+        if not _has_method(obj, "detailContent"):
+            _mark(cap, "detail", "missing", "源未实现 detailContent")
+        elif not vod_id:
+            _mark(cap, "detail", "not_tested", "列表样例没有可用影片 ID")
+        else:
+            def _detail_call():
+                return _try_call(obj, "detailContent",
+                                 [([vod_id],), (vod_id,), ([vod_id], {})])
+            detail_data, detail_err = _with_budget(_detail_call, detail_budget)
+            if detail_err is not None:
+                _mark(cap, "detail", "fail",
+                      "超时" if detail_err == "timedout" else
+                      "%s: %s" % (type(detail_err).__name__, detail_err))
+            else:
+                detail_obj = _first_detail(detail_data)
+                if detail_obj is not None:
+                    episodes = _episode_count(detail_obj)
+                    _mark(cap, "detail", "ok", count=episodes,
+                          via="detailContent",
+                          evidence={"title": _title_of(detail_obj) or title,
+                                    "episodes": episodes})
+                else:
+                    _mark(cap, "detail", "empty", "detailContent 未返回详情对象")
+
+        search_budget = max(2, min(12, deep_budget // 3))
+        if not _has_method(obj, "searchContent"):
+            _mark(cap, "search", "missing", "源未实现 searchContent")
+        elif not title:
+            _mark(cap, "search", "not_tested", "没有可用于搜索的真实片名")
+        else:
+            def _search_call():
+                return _try_call(obj, "searchContent",
+                                 [(title, False, "1", {}),
+                                  (title, False, 1, {}),
+                                  (title, False, 1),
+                                  (title, 1, False, {}),
+                                  (title,)])
+            search_data, search_err = _with_budget(_search_call, search_budget)
+            if search_err is not None:
+                _mark(cap, "search", "fail",
+                      "超时" if search_err == "timedout" else
+                      "%s: %s" % (type(search_err).__name__, search_err))
+            else:
+                search_list = _list_of(search_data)
+                _mark(cap, "search", "ok" if search_list else "empty",
+                      count=len(search_list), via="searchContent",
+                      evidence={"query": title,
+                                "titles": [_title_of(x) for x in search_list[:8]
+                                           if _title_of(x)]})
+
+        player_budget = max(2, min(12, deep_budget - (deep_budget // 3) * 2))
+        play_url, episode, play_from = _play_info(detail_obj)
+        if detail_obj is None:
+            _mark(cap, "player", "not_tested", "详情未取得，无法继续取播放地址")
+        elif not play_url:
+            _mark(cap, "player", "empty", "详情中没有可用播放地址")
+        elif not _has_method(obj, "playerContent"):
+            _mark(cap, "player", "ok", via="detail",
+                  evidence={"episode": episode, "kind": _player_kind(play_url)})
+        else:
+            def _player_call():
+                return _try_call(obj, "playerContent",
+                                 [(play_from, play_url, {}),
+                                  (play_from, play_url),
+                                  (play_url, {}),
+                                  (play_url,)])
+            player_data, player_err = _with_budget(_player_call, player_budget)
+            if player_err is not None:
+                _mark(cap, "player", "partial",
+                      "详情含播放地址；playerContent 失败：%s" %
+                      ("超时" if player_err == "timedout" else
+                       "%s: %s" % (type(player_err).__name__, player_err)),
+                      via="detail",
+                      evidence={"episode": episode, "kind": _player_kind(play_url)})
+            else:
+                out_url, out_episode = _url_from_value(player_data)
+                final_url = out_url or play_url
+                _mark(cap, "player", "ok", via="playerContent" if out_url else "detail",
+                      evidence={"episode": out_episode or episode,
+                                "kind": _player_kind(final_url)})
     except Exception as ex:
         out["error"] = "%s: %s" % (type(ex).__name__, ex)
     # windowed 模式下 sys.stdout 可能为 None：直接写 fd 1，保证父进程收得到
@@ -4176,6 +4430,59 @@ def _extract_classes(obj):
     return uniq
 
 
+def _cap_list(data):
+    if not isinstance(data, dict):
+        return []
+    lst = data.get("list") or data.get("videos") or []
+    return lst if isinstance(lst, list) else []
+
+
+def _cap_title(item):
+    if not isinstance(item, dict):
+        return ""
+    return str(item.get("vod_name") or item.get("title") or
+               item.get("name") or "").strip()
+
+
+def _cap_id(item):
+    if not isinstance(item, dict):
+        return ""
+    return str(item.get("vod_id") or item.get("vodId") or
+               item.get("id") or "").strip()
+
+
+def _cap_play_url(detail):
+    if not isinstance(detail, dict):
+        return "", "", ""
+    raw_from = (detail.get("vod_play_from") or detail.get("playFrom") or
+                detail.get("play_from") or "")
+    play_from = (raw_from.split("$$$", 1)[0].strip()
+                 if isinstance(raw_from, str) else "")
+    raw = (detail.get("vod_play_url") or detail.get("playUrl") or
+           detail.get("play_url") or detail.get("url") or "")
+    if isinstance(raw, str) and raw.strip():
+        first = raw.split("$$$", 1)[0].split("#", 1)[0]
+        if "$" in first:
+            episode, url = first.rsplit("$", 1)
+            return url.strip(), episode.strip(), play_from
+        return first.strip(), "", play_from
+    if isinstance(raw, list):
+        for item in raw:
+            if isinstance(item, str) and item:
+                return item, "", play_from
+            if isinstance(item, dict) and item.get("url"):
+                return str(item["url"]), str(item.get("name") or ""), play_from
+    return "", "", play_from
+
+
+def _cap_player_kind(url):
+    low = str(url or "").lower()
+    for kind in ("m3u8", "mp4", "flv", "mkv", "avi", "wmv", "m4a", "json"):
+        if re.search(r"\.%s(?:$|[?#&])" % kind, low):
+            return kind
+    return "直链" if low.startswith(("http://", "https://", "/")) else "未知"
+
+
 def probe_cms_source(api, timeout=PROBE_TIMEOUT_DEFAULT, ua=None, use_proxy=False,
                      proxy=None):
     """直连 CMS（type:1）测活：HTTP 取分类列表判活。
@@ -4186,8 +4493,10 @@ def probe_cms_source(api, timeout=PROBE_TIMEOUT_DEFAULT, ua=None, use_proxy=Fals
 
     与 probe_py_source 返回同口径 dict：{ok, alive, classes, videos,
     titles, via, style, error, note}，便于统一判定。"""
+    cap = _cap_mod.blank_capability("cms", ext_supplied=False)
     res = {"ok": False, "alive": False, "classes": [], "videos": 0,
-           "titles": [], "via": "", "style": "cms", "error": "", "note": ""}
+           "titles": [], "via": "", "style": "cms", "error": "", "note": "",
+           "capability": cap, "_ext_supplied": False}
     api = (api or "").strip()
     if not api.startswith("http"):
         res["error"] = "非 http(s) 接口，无法 HTTP 探测：%s" % api
@@ -4234,23 +4543,54 @@ def probe_cms_source(api, timeout=PROBE_TIMEOUT_DEFAULT, ua=None, use_proxy=Fals
     # 故：自定义代理是 socks5/socks5h 时，改走 pyinj_proxy 的内置隧道实现；
     # http/https 代理与直连仍用 urllib（既有路径，重定向/编码处理更成熟）。
     _socks_mode = bool(_px and str(_px.get("scheme", "")).startswith("socks"))
+    deadline = time.monotonic() + max(2.0, float(timeout))
 
-    def _get(url):
+    def _get(url, req_timeout):
         req = urllib.request.Request(url, headers=headers, method="GET")
-        return opener.open(req, timeout=timeout)
+        return opener.open(req, timeout=req_timeout)
 
     def _fetch(url):
         """取回 (状态码, 原始字节)。socks5 代理走 pyinj_proxy，其余走 urllib。"""
+        req_timeout = max(1.0, min(float(timeout),
+                                   deadline - time.monotonic()))
+        if req_timeout <= 1.0 and time.monotonic() >= deadline:
+            raise TimeoutError("能力检测总时限已到")
         if _socks_mode:
-            r = _proxy_mod.request_via(_px, url, "GET", timeout=timeout,
+            r = _proxy_mod.request_via(_px, url, "GET", timeout=req_timeout,
                                        read_all=True, headers=headers)
             if r.get("status") is None:
                 raise OSError(r.get("err") or "无响应")
             if not r.get("ok"):
                 raise OSError("HTTP %s" % r.get("status"))
             return r["status"], (r.get("body") or b"")
-        with _get(url) as resp:
+        with _get(url, req_timeout) as resp:
             return (getattr(resp, "status", None) or 200), resp.read()
+
+    def _decode_json(raw):
+        text = ""
+        for enc in ("utf-8", "gbk", "gb18030"):
+            try:
+                text = raw.decode(enc)
+                break
+            except Exception:
+                continue
+        if not text:
+            text = raw.decode("utf-8", "replace")
+        return json.loads(text)
+
+    def _cms_url(action, ids="", wd=""):
+        """在原 CMS 地址上替换 ac/ids/wd，保留站点其它查询参数。"""
+        from urllib.parse import urlsplit, parse_qsl, urlencode, urlunsplit
+        sp = urlsplit(api)
+        q = [(k, v) for k, v in parse_qsl(sp.query, keep_blank_values=True)
+             if k not in ("ac", "ids", "wd")]
+        q.append(("ac", action))
+        if ids:
+            q.append(("ids", ids))
+        if wd:
+            q.append(("wd", wd))
+        return urlunsplit((sp.scheme, sp.netloc, sp.path,
+                           urlencode(q, doseq=True), sp.fragment))
 
     if "?" in api:
         candidates = [api, api + "&ac=list", api + "&ac=class"]
@@ -4261,29 +4601,87 @@ def probe_cms_source(api, timeout=PROBE_TIMEOUT_DEFAULT, ua=None, use_proxy=Fals
     for url in candidates:
         try:
             _code, raw = _fetch(url)
-            text = ""
-            for enc in ("utf-8", "gbk", "gb18030"):
-                try:
-                    text = raw.decode(enc)
-                    break
-                except Exception:
-                    continue
-            if not text:
-                text = raw.decode("utf-8", "replace")
-            data = _json.loads(text)
+            data = _decode_json(raw)
             if not isinstance(data, dict):
                 last_err = "响应不是 JSON 对象（%s）" % type(data).__name__
                 continue
             classes = _extract_classes(data)
-            lst = data.get("list") or data.get("videos") or []
+            lst = _cap_list(data)
             titles = []
             if isinstance(lst, list):
                 for v in lst[:12]:
                     if isinstance(v, dict):
-                        t = (v.get("vod_name") or v.get("title")
-                             or v.get("name") or "")
+                        t = _cap_title(v)
                         if t:
                             titles.append(str(t))
+            _cap_mod.set_step(cap, "load", "ok", via=url)
+            _cap_mod.set_step(cap, "class", "ok" if classes else "empty",
+                              count=len(classes), via=url,
+                              evidence={"classes": classes[:20]})
+            _cap_mod.set_step(cap, "list", "ok" if lst else "empty",
+                              count=len(lst), via=url,
+                              evidence={"titles": titles[:12]})
+
+            # 直连 CMS 的详情 / 搜索能力：用真实 ID / 片名继续请求。
+            first = next((x for x in lst if isinstance(x, dict)), None)
+            first_id = _cap_id(first)
+            first_title = _cap_title(first)
+            detail = None
+            if first_id:
+                try:
+                    _detail_code, _detail_raw = _fetch(
+                        _cms_url("detail", ids=first_id))
+                    detail_data = _decode_json(_detail_raw)
+                    detail_lst = _cap_list(detail_data)
+                    detail = next((x for x in detail_lst
+                                   if isinstance(x, dict)), None)
+                    if detail is None and isinstance(detail_data, dict):
+                        detail = detail_data
+                    _cap_mod.set_step(
+                        cap, "detail", "ok" if detail_lst or detail else "empty",
+                        count=len(detail_lst),
+                        via=_cms_url("detail", ids=first_id),
+                        evidence={"title": _cap_title(detail) or first_title})
+                except Exception as ex:
+                    _cap_mod.set_step(cap, "detail", "fail",
+                                      "%s: %s" % (type(ex).__name__, ex))
+            else:
+                _cap_mod.set_step(cap, "detail", "not_tested",
+                                  "列表样例没有可用影片 ID")
+
+            if first_title:
+                try:
+                    _search_code, _search_raw = _fetch(
+                        _cms_url("detail", wd=first_title))
+                    search_data = _decode_json(_search_raw)
+                    search_lst = _cap_list(search_data)
+                    _cap_mod.set_step(
+                        cap, "search", "ok" if search_lst else "empty",
+                        count=len(search_lst),
+                        via=_cms_url("detail", wd=first_title),
+                        evidence={"query": first_title,
+                                  "titles": [_cap_title(x)
+                                             for x in search_lst[:8]
+                                             if _cap_title(x)]})
+                except Exception as ex:
+                    _cap_mod.set_step(cap, "search", "fail",
+                                      "%s: %s" % (type(ex).__name__, ex))
+            else:
+                _cap_mod.set_step(cap, "search", "not_tested",
+                                  "没有可用于搜索的真实片名")
+
+            play_url, episode, _play_from = _cap_play_url(detail)
+            if not detail:
+                _cap_mod.set_step(cap, "player", "not_tested",
+                                  "详情未取得，无法继续取播放地址")
+            elif play_url:
+                _cap_mod.set_step(
+                    cap, "player", "ok", via="detail",
+                    evidence={"episode": episode,
+                              "kind": _cap_player_kind(play_url)})
+            else:
+                _cap_mod.set_step(cap, "player", "empty",
+                                  "详情中没有可用播放地址")
             res["ok"] = True
             res["classes"] = classes[:80]
             res["alive"] = bool(classes)
@@ -4295,6 +4693,7 @@ def probe_cms_source(api, timeout=PROBE_TIMEOUT_DEFAULT, ua=None, use_proxy=Fals
             else:
                 res["note"] = ("接口可达但无分类栏（该站可能非标准 CMS，"
                                "或需其它参数）")
+            res["capability"] = _cap_mod.normalize_capability(cap, style="cms")
             return res
         except Exception as ex:
             last_err = "%s: %s" % (type(ex).__name__, ex)
@@ -4307,20 +4706,30 @@ def _probe_http_only(api, timeout=PROBE_TIMEOUT_DEFAULT, ua=None,
                      use_proxy=False, style="", note="", proxy=None):
     """仅做 HTTP 可达性的测活兜底：XML(type:0) / 目录(type:4) / 无本地 .py
     的 spider 兜底。返回与 probe_py_source 同口径 dict。"""
+    cap = _cap_mod.blank_capability(style, ext_supplied=False)
     res = {"ok": False, "alive": False, "classes": [], "videos": 0,
-           "titles": [], "via": "", "style": style, "error": "", "note": note}
+           "titles": [], "via": "", "style": style, "error": "", "note": note,
+           "capability": cap, "_ext_supplied": False}
     try:
         ok, method, _ = check_url_reachable(
             api, tcp_timeout=min(2.5, timeout),
             http_timeout=min(4.0, timeout), proxy=proxy)
     except Exception as ex:
         res["error"] = "%s: %s" % (type(ex).__name__, ex)
+        _cap_mod.set_step(cap, "load", "fail", res["error"])
         return res
     res["ok"] = True
     res["alive"] = bool(ok)
     res["via"] = method
     if not ok:
         res["error"] = "HTTP 不可达"
+        _cap_mod.set_step(cap, "load", "fail", "HTTP 不可达")
+    else:
+        _cap_mod.set_step(cap, "load", "ok", via=method)
+        for name in ("class", "list", "detail", "search", "player"):
+            _cap_mod.set_step(cap, name, "unsupported",
+                              "该源类型当前只做 HTTP 可达性检测")
+    res["capability"] = _cap_mod.normalize_capability(cap, style=style)
     return res
 
 
@@ -4362,7 +4771,9 @@ def probe_source(entry, base_dir=None, timeout=PROBE_TIMEOUT_DEFAULT,
                                     proxy=proxy), False
         res = {"ok": False, "alive": False, "classes": [], "videos": 0,
                "titles": [], "via": "", "style": "spider",
-               "error": "未找到本地 .py 文件", "note": ""}
+               "error": "未找到本地 .py 文件", "note": "",
+               "capability": _cap_mod.blank_capability("spider"),
+               "_ext_supplied": bool(ext)}
         return res, False
 
     # type:0 / 4 / 其它：HTTP 可达性兜底
@@ -4373,7 +4784,9 @@ def probe_source(entry, base_dir=None, timeout=PROBE_TIMEOUT_DEFAULT,
             note="type:%s 仅做 HTTP 可达性判定" % t, proxy=proxy), False
     res = {"ok": False, "alive": False, "classes": [], "videos": 0,
            "titles": [], "via": "", "style": "",
-           "error": "非 http 接口且非 spider，无法探测", "note": ""}
+           "error": "非 http 接口且非 spider，无法探测", "note": "",
+           "capability": _cap_mod.blank_capability(),
+           "_ext_supplied": bool(ext)}
     return res, False
 
 
@@ -4427,7 +4840,9 @@ def probe_py_source(py_path, timeout=PROBE_TIMEOUT_DEFAULT, ext=None, ua=None,
     返回 dict: {ok, alive, classes, videos, titles, via, style, error, note}
     """
     res = {"ok": False, "alive": False, "classes": [], "videos": 0,
-           "titles": [], "via": "", "style": "", "error": "", "note": ""}
+           "titles": [], "via": "", "style": "", "error": "", "note": "",
+           "capability": _cap_mod.blank_capability(ext_supplied=bool(ext)),
+           "_ext_supplied": bool(ext)}
     if not py_path or not os.path.isfile(py_path):
         res["error"] = "未找到 .py 文件：%s" % (py_path or "")
         return res
@@ -4485,6 +4900,9 @@ def probe_py_source(py_path, timeout=PROBE_TIMEOUT_DEFAULT, ext=None, ua=None,
                 data = json.loads(payload[0])
                 if isinstance(data, dict):
                     res.update({k: v for k, v in data.items() if k in res})
+                    res["capability"] = _cap_mod.normalize_capability(
+                        res.get("capability"), style=res.get("style", ""),
+                        ext_supplied=bool(ext))
                     return _note_socks_caveat(res, _socks_caveat)
         err = (p.stderr or b"").decode("utf-8", "replace").strip()
         res["error"] = "源进程无有效输出（退出码 %s）%s" % (
