@@ -13,7 +13,7 @@ PySide2/Qt5，所以**同一份源码**既能打 Win10+ 版也能打 Win7 版。
      此时日期部分必须等于今天；其它非标准串（节日特别版）跳过核对
   3) 测试：tests/test_*.py（跳过硬依赖 PySide6 的 GUI 用例）+ test_win7_build.py（Qt5 GUI 冒烟）
   4) 文档 HTML：_local/tools/md2html.py 把 docs/使用方法.md 渲染成 docs/使用方法.html
-  5) PyInstaller 打包：PyInjector-win7.spec -> dist/源管家Win7.exe
+  5) PyInstaller 打包：PyInjector-win7.spec -> dist/TVBox源管家Win7.exe
   6) 部署冒烟：_local/dev/deploy_win7.py（版本化命名 + 冻结 exe CLI 冒烟 + py.json md5 校验）
 
 注：tests/、_local/ 均为**仅本地保留**的开发辅助文件，不随 GitHub 发布；
@@ -150,7 +150,7 @@ def main():
         sh([VPY, DEPLOY])
     else:
         print("\n== 6) 跳过部署冒烟（deploy_win7.py 仅本地保留；exe 已在 dist/ 产出）==")
-    print("\n✅ build_win7.py 全流程完成：源管家 v%s-Win7" % ver)
+    print("\n✅ build_win7.py 全流程完成：TVBox源管家 v%s-Win7" % ver)
 
 
 if __name__ == "__main__":

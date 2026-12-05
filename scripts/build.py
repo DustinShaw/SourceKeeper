@@ -7,7 +7,7 @@
      防止跨天会话沿用旧日期（2026-09-25 教训）
   2) 全量源码测试：tests/test_*.py（offscreen，venv python；test_v13_exe 依赖打包产物，移到部署后）
   3) 文档 HTML：_local/tools/md2html.py 把 docs/使用方法.md 渲染成 docs/使用方法.html
-  4) PyInstaller 打包：PyInjector.spec -> dist/源管家.exe
+  4) PyInstaller 打包：PyInjector.spec -> dist/TVBox源管家.exe
   5) 部署冒烟：_local/dev/deploy.py（版本化 exe + 冻结冒烟 + 真实 py.json md5 校验）
 
 布局：源码在 src/，资源在 assets/，文档在 docs/，构建脚本在 scripts/；
@@ -150,7 +150,7 @@ def main():
         sh([VPY, DEPLOY])
     else:
         print("\n== 5) 跳过部署冒烟（deploy.py 仅本地保留；exe 已在 dist/ 产出）==")
-    print("\n✅ build.py 全流程完成：源管家 v%s" % ver)
+    print("\n✅ build.py 全流程完成：TVBox源管家 v%s" % ver)
 
 
 if __name__ == "__main__":

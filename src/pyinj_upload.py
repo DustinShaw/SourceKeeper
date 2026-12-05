@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """上传到电视 / 盒子：ADB 传输层（纯标准库、零 Qt、零第三方依赖）。
 
-设计要点（与「源管家」既有分层一致，可单测）：
+设计要点（与「TVBox源管家」既有分层一致，可单测）：
   · **上传单位是「清单」**：不写死 py.json / py/ ——
       - 仓库目录：递归扫描整个 repo_dir，按排除规则过滤；
-      - 自定义：用户任选的文件 / 文件夹（即便不用源管家改配置也能传别的配置）；
+      - 自定义：用户任选的文件 / 文件夹（即便不用TVBox源管家改配置也能传别的配置）；
   · 排除规则用 glob（`DEFAULT_EXCLUDES`），默认排掉构建产物、备份、版本库与内部记录；
   · 远端路径 = 基础目录 + 相对路径（默认 /sdcard/，可自定义），统一用 `/`；
   · ADB 命令一律走参数列表（不拼 shell 字符串）；只在 `adb shell` 的**远端路径**上
@@ -187,7 +187,7 @@ def scan_tree(root, excludes=None, prefix="", src="repo", max_files=MAX_SCAN_FIL
 
 
 def scan_repo(root, excludes=None):
-    """扫描「源管家仓库目录」——整个目录，不写死具体文件名。"""
+    """扫描「TVBox源管家仓库目录」——整个目录，不写死具体文件名。"""
     return scan_tree(root, excludes=excludes, prefix="", src="repo")
 
 

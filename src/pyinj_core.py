@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""源管家 核心逻辑层（pyinj_core）
+"""TVBox源管家 核心逻辑层（pyinj_core）
 =====================================
 纯逻辑、零 Qt 依赖：JSONC 解析、仓库扫描、检测（成人/短剧/直播/URL/文件存在）、
 sites 手术式改写（插入/编辑/启停/删除/去重）、备份轮转。
@@ -982,7 +982,7 @@ def clone_site_entry(text, key, new_key, new_name=None, new_ext=None,
 def unique_site_key(text, base, taken=None):
     """给新条目生成一个不冲突的 key：base / base_2 / base_3 …
 
-    供 GUI「复制为新条目」用 —— 源管家的注入规则里 key = "py_" + 文件名，
+    供 GUI「复制为新条目」用 —— TVBox源管家的注入规则里 key = "py_" + 文件名，
     同一脚本只能生成一个 key，后续条目必须另起名字。
     """
     used = set(taken or ())

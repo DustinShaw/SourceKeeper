@@ -65,7 +65,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name='源管家Win7',
+    name='TVBox源管家Win7',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-源管家 —— 绿色 exe 工具（Qt / PySide6 版，带 CLI 模式）
+TVBox源管家 —— 绿色 exe 工具（Qt / PySide6 版，带 CLI 模式）
 =============================================================
 JSON / JSONC 配置的「sites」站点数组批量管理器。
 用途：把新的插件脚本条目（.py / .js / .jar / csp_）与直连接口条目（type:1）
@@ -34,15 +34,15 @@ from datetime import datetime
 # 版本号：常规写作「发布日期+时间」YYMMDDHHMM（build.py 会核对日期部分=今天）；
 # 临时节假日版可直接写标记串（如“2026 国庆特别版”），build.py 检测到非 10 位数字
 # 会自动跳过日期核对并给出提示。恢复常规发版时改回 YYMMDDHHMM 即可。
-APP_VERSION = "1.4.0"        # 语义化三段式版本（major.minor.patch；exe 名「源管家 v<版本>.exe」）
+APP_VERSION = "1.4.0"        # 语义化三段式版本（major.minor.patch；exe 名「TVBox源管家 v<版本>.exe」）
                              # 历史：2026-10-10 之前用 YYMMDDHHMM 时间戳，本版起统一为三段式。
-APP_NAME = "源管家"             # 应用名（窗口标题基础名；版本号移入「关于」）
-APP_TITLE = APP_NAME            # 主窗口标题基础名（实际标题 = 仓库路径 — 源管家）
+APP_NAME = "TVBox源管家"             # 应用名（窗口标题基础名；版本号移入「关于」）
+APP_TITLE = APP_NAME            # 主窗口标题基础名（实际标题 = 仓库路径 — TVBox源管家）
 APP_TITLE_SUFFIX = "%s v%s" % (APP_NAME, APP_VERSION)   # 窗体标题统一后缀（所有标题栏都标注版本）
 
 
 def tagged_title(text=""):
-    """把任意标题补成「<text> — 源管家 v<版本>」；text 为空时只返回后缀本身。
+    """把任意标题补成「<text> — TVBox源管家 v<版本>」；text 为空时只返回后缀本身。
 
     幂等：标题里已含后缀则原样返回（全局兜底过滤器会二次调用它）。
     所有 setWindowTitle 都应经此函数，保证每个窗体的标题栏都明确标注当前版本。
@@ -255,8 +255,8 @@ def run_cli(argv):
     print = _emit  # 函数内遮蔽内置 print
 
     p = argparse.ArgumentParser(
-        prog="源管家",
-        description="源管家（无界面模式）：批量维护 JSON / JSONC 配置里的 "
+        prog="TVBox源管家",
+        description="TVBox源管家（无界面模式）：批量维护 JSON / JSONC 配置里的 "
                     "sites 站点数组——插件脚本条目（type:3）与直连接口条目（type:1）。",
     )
     p.add_argument("--repo", default=get_app_dir(), help="仓库根目录（含 spider 配置 json），默认 exe 所在目录")
@@ -1475,11 +1475,11 @@ def run_gui():
             return cfg, None
 
         def _repo_title(self):
-            """标题 = 仓库路径 — 源管家 v<版本>（仓库未选时仅「源管家 v<版本>」）。"""
+            """标题 = 仓库路径 — TVBox源管家 v<版本>（仓库未选时仅「TVBox源管家 v<版本>」）。"""
             return tagged_title(self.repo_dir or "")
 
         def _set_status(self, text):
-            """仓库状态（已加载/站点数）显示在状态标签，标题保持「仓库路径 — 源管家」。"""
+            """仓库状态（已加载/站点数）显示在状态标签，标题保持「仓库路径 — TVBox源管家」。"""
             try:
                 self.lbl_status.setText(text or "")
             except Exception:
@@ -1491,7 +1491,7 @@ def run_gui():
             try:
                 QMessageBox.about(
                     self, tagged_title("关于"),
-                    "源管家 — JSON 配置与站点批量管理器\n\n版本：%s\n\n"
+                    "TVBox源管家 — JSON 配置与站点批量管理器\n\n版本：%s\n\n"
                     "🤖 本软件由 AI 辅助生成（仅供个人学习测试之用）\n\n"
                     "绿色单文件 · 免安装 · 双模式（GUI / CLI）\n"
                     "仅做静态解析与只读 HTTP 探测，绝不执行任何爬虫代码。" % APP_VERSION)
@@ -6977,7 +6977,7 @@ def run_gui():
 
         # ---- 上传到电视 / 盒子页（ADB）----
         # 上传单位是**清单**：仓库目录整体扫描（按排除规则过滤）+ 任意自定义文件/文件夹。
-        # 不写死 py.json / py/ —— 即使用户没通过源管家改配置，也能把其它配置传上去。
+        # 不写死 py.json / py/ —— 即使用户没通过TVBox源管家改配置，也能把其它配置传上去。
         def _push_excludes(self):
             """排除规则：设置里存的是逗号/换行分隔的 glob；没存过就用内置默认。"""
             raw = QSettings("PyInjector", "PyInjector").value("upload/excludes", "")
@@ -6991,7 +6991,7 @@ def run_gui():
             v = QVBoxLayout(page)
             info = QLabel(
                 "通过 ADB 把<b>整个仓库目录</b>推到电视 / 盒子，也可临时加任意文件 / 文件夹"
-                "（不用源管家改过配置也能传其它配置）。默认排除构建产物、备份、版本库等；"
+                "（不用TVBox源管家改过配置也能传其它配置）。默认排除构建产物、备份、版本库等；"
                 "清单可逐项勾选。<b>上传的是磁盘上的文件</b>——主窗口里未保存的修改请先"
                 "「💾 保存并写入」再传。")
             info.setTextFormat(Qt.RichText)
@@ -7666,7 +7666,7 @@ def main():
         return
     # 传入任何 CLI 参数（含 --inject/--scan/--help 等）走命令行模式，否则图形界面
     if "--version" in sys.argv[1:]:
-        print("源管家 v%s" % APP_VERSION)
+        print("TVBox源管家 v%s" % APP_VERSION)
         return
     cli_flags = {"--inject", "--scan", "--repo", "--write", "--no-copy", "--type",
                  "--no-filter", "--no-quick", "--no-search", "--list", "--check",

@@ -1,4 +1,4 @@
-# 源管家 运行依赖
+# TVBox源管家 运行依赖
 # 标准版（Win10+）使用 PySide6；Win7 版使用 PySide2（二选一，由 build_win7.py 指定）
 PySide6>=6.5
 # PySide2>=5.15

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""源管家 · Spider JAR 健康检查模块（pyinj_jar）
+"""TVBox源管家 · Spider JAR 健康检查模块（pyinj_jar）
 =================================================
 配置里有一类 **jar 型 spider 源**：
     { "key": "csp_Xxx", "name": "Xxx", "type": 3, "api": "csp_Xxx",

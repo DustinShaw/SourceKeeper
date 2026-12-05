@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""源管家 · 诊断报告导出模块（pyinj_report）
+"""TVBox源管家 · 诊断报告导出模块（pyinj_report）
 ==============================================
 把「源测速 / 网络诊断 / 分类识别 / JAR 检查」的结果汇总成一份**可读、
 可分享**的报告，支持 Markdown（便于粘贴/预览）与 CSV（便于表格处理）。
@@ -117,7 +117,7 @@ def build_report(sites, base_dir=None, repo_name="", progress_cb=None,
             except Exception:
                 pass
     summary = _summarize(records)
-    return {"title": "源管家 · 源诊断报告", "generated_at": _now(),
+    return {"title": "TVBox源管家 · 源诊断报告", "generated_at": _now(),
             "repo": repo_name, "total": len(records),
             "records": records, "summary": summary}
 

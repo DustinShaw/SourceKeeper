@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""源管家 · 自定义代理服务器模块（pyinj_proxy）
+"""TVBox源管家 · 自定义代理服务器模块（pyinj_proxy）
 =====================================================================
 给「联网检测」加装一个**可配置的自定义代理服务器**，并让工具内**全部网络请求**
 统一走它：连通性快检 / 需代理筛选 / 网络诊断 / 源测速 / JAR 检查 / 深度检测 /
@@ -401,7 +401,7 @@ def request_via(proxy, url, method="GET", timeout=10.0, max_bytes=MAX_BYTES,
 
     返回 dict：{ok, status, reason, latency_ms, total_ms, err, host, port,
                 url, body(bytes), headers(dict)}
-      · ok：2xx/3xx 为 True（与源管家「只有 2xx/3xx 才算可达」口径一致）
+      · ok：2xx/3xx 为 True（与TVBox源管家「只有 2xx/3xx 才算可达」口径一致）
       · latency_ms：到「响应状态行」的耗时（首个响应字节）
       · body：最多 max_bytes；read_all=True 时不限（硬上限 16MB）
     """
