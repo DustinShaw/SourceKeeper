@@ -108,11 +108,14 @@ PROXY_FILENAME = "域名特征库.txt"
 def get_data_dir():
     """词库目录：优先 exe/脚本同目录下的 data/，其次本文件同目录下的 data/。"""
     if getattr(sys, "frozen", False):
-        base = os.path.dirname(sys.executable)
-    else:
-        base = os.path.dirname(os.path.abspath(__file__))
-    cand = os.path.join(base, "data")
-    return cand
+        # 冻结程序：词库随 spec 落在 exe 同目录的 data/
+        return os.path.join(os.path.dirname(sys.executable), "data")
+    # 源码布局：词库在仓库根 assets/data/；兼容旧版根目录 data/
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    cand = os.path.join(root, "assets", "data")
+    if os.path.isdir(cand):
+        return cand
+    return os.path.join(root, "data")
 
 
 def _read_lines(path):

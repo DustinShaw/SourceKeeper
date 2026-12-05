@@ -17,7 +17,7 @@ JSON / JSONC 配置的「sites」站点数组批量管理器。
       * 双击运行（无参数）-> 图形界面
       * 命令行（带 --inject/--scan 等参数）-> 无界面批处理，可在脚本中使用
 
-仅在 Windows 下以 exe 形式交付；源码也可 `python injector.py` 直接跑。
+仅在 Windows 下以 exe 形式交付；源码也可 `python src/injector.py` 直接跑。
 """
 
 import os

@@ -47,11 +47,11 @@
 | 🌐 自定义代理服务器 | 全部联网请求（存活检测 / 测速 / 网络诊断）统一走自建代理，支持 HTTP(S) 与 SOCKS5；带**「验证服务器是否正常」**按钮，判定口径为能否连到 Google 首页；GUI 两处入口共用同一份设置 |
 | 📤 上传到电视 / 盒子 | 工具箱新增 **ADB 上传页**：把**整个仓库目录**（或任选文件 / 文件夹）推到电视 / 盒子的 `/sdcard/`（可改成任意可写目录）。不写死 `py.json` / `py/`——没用源管家改过配置也能传别的配置；默认排除构建产物 / 备份 / 版本库，逐文件 **md5 校验**（相同可跳过）、失败自动重试一次、单文件失败不中断、可随时取消 |
 | 工具箱 | 分类识别 / JAR 检查 / 源测速 / 网络诊断 / 直播表转换 / 诊断报告 / **上传到电视盒子** / 分区管理 |
-| 绿色单文件 | 双击即用图形界面，不弹控制台黑窗；命令行可走源码 `python injector.py` |
+| 绿色单文件 | 双击即用图形界面，不弹控制台黑窗；命令行可走源码 `python src/injector.py` |
 
-> **关于直播源**：`lives` 里存的是电视直播源列表（典型字段 `{name, type, url, epg, logo}`），可在「分区管理 → 电视直播（lives）」里逐条新增 / 编辑 / 删除 / 上下移 / 注释式停用；它与「站点」里的直播类**源**（`.py` 里的直播站点，可被检测标紫并一键禁用）是两件事，互不影响。频道表还可用「直播表转换」在 TXT ↔ M3U 之间互转。详见 [功能介绍.md](功能介绍.md) 与 [使用方法.md](使用方法.md) 场景 8。
+> **关于直播源**：`lives` 里存的是电视直播源列表（典型字段 `{name, type, url, epg, logo}`），可在「分区管理 → 电视直播（lives）」里逐条新增 / 编辑 / 删除 / 上下移 / 注释式停用；它与「站点」里的直播类**源**（`.py` 里的直播站点，可被检测标紫并一键禁用）是两件事，互不影响。频道表还可用「直播表转换」在 TXT ↔ M3U 之间互转。详见 [功能介绍.md](docs/功能介绍.md) 与 [使用方法.md](docs/使用方法.md) 场景 8。
 
-完整功能与场景操作见 [功能介绍.md](功能介绍.md) 与 [使用方法.md](使用方法.md)（另提供**带侧边栏书签的网页版** [使用方法.html](使用方法.html)，双击即可按章节跳转，无需联网）。
+完整功能与场景操作见 [功能介绍.md](docs/功能介绍.md) 与 [使用方法.md](docs/使用方法.md)（另提供**带侧边栏书签的网页版** [使用方法.html](docs/使用方法.html)，双击即可按章节跳转，无需联网）。
 
 ## 📦 下载
 
@@ -78,41 +78,43 @@
 源码方式运行（需 Python 3.10+ 与 PySide6）：
 
 ```
-python injector.py --help
+python src/injector.py --help
 ```
 
 示例：
 
 ```
 # 列出已注册站点
-python injector.py --list
+python src/injector.py --list
 
 # 自定义代理：本次运行的全部网络检测与源测活都走它
-python injector.py --proxy socks5://127.0.0.1:1080 --probe
+python src/injector.py --proxy socks5://127.0.0.1:1080 --probe
 
 # 只验证代理服务器是否正常（以能否连到 Google 首页为准）
-python injector.py --proxy http://127.0.0.1:7890 --check-proxy
+python src/injector.py --proxy http://127.0.0.1:7890 --check-proxy
 
 # 直播类站点检测（列出；加 --write 批量注释禁用，可逆）
-python injector.py --live-scan
+python src/injector.py --live-scan
 ```
 
-完整参数见 `python injector.py --help` 或 [功能介绍.md](功能介绍.md)。
+完整参数见 `python src/injector.py --help` 或 [功能介绍.md](docs/功能介绍.md)。
 
 ## 🧱 项目结构
 
-| 文件 | 作用 |
+| 路径 | 作用 |
 | --- | --- |
-| `injector.py` | 主程序入口（GUI + CLI），顶部集中定义版本号与样式 |
-| `pyinj_core.py` | 纯逻辑层（JSONC 解析 / 扫描 / 站点改写 / 备份 / 条目探测），零 Qt 依赖、可单测 |
-| `pyinj_capability.py` | 源能力卡数据模型：六阶段状态、证据、标签与旧测活结果兼容 |
-| `pyinj_sections.py` 等 | 各功能子模块（**直播源 / 分区管理**、数组重排、分类词库、源测速、网络诊断、JAR 检查、直播表转换、诊断报告、自定义代理、**上传到电视盒子**） |
-| `data/` | 外置词库（`分类词库.txt` / `域名特征库.txt`），分类识别与网络诊断功能依赖，用户可自行编辑，改完重载即生效 |
+| `src/injector.py` | 主程序入口（GUI + CLI），顶部集中定义版本号与样式 |
+| `src/pyinj_core.py` | 纯逻辑层（JSONC 解析 / 扫描 / 站点改写 / 备份 / 条目探测），零 Qt 依赖、可单测 |
+| `src/pyinj_capability.py` | 源能力卡数据模型：六阶段状态、证据、标签与旧测活结果兼容 |
+| `src/pyinj_sections.py` 等 | 各功能子模块（**直播源 / 分区管理**、数组重排、分类词库、源测速、网络诊断、JAR 检查、直播表转换、诊断报告、自定义代理、**上传到电视盒子**） |
+| `assets/icon.ico` | 程序图标（PyInstaller 打包使用） |
+| `assets/data/` | 外置词库（`分类词库.txt` / `域名特征库.txt`），随 exe 落到 `data/`，用户可编辑后重载 |
+| `docs/` | 使用方法（Markdown + 已生成 HTML）、功能介绍、版本更新记录 |
 | `PyInjector.spec` / `PyInjector-win7.spec` | PyInstaller 打包配置（手工维护，标准版 / Win7 版） |
-| `build.py` / `build_win7.py` | 一键构建脚本（标准版 / Win7 版），含版本核对、PyInstaller 打包；本地辅助齐全时还会跑测试、生成 HTML、部署冒烟 |
-| `使用方法.html` | 带侧边栏书签的单文件网页版使用方法（已生成，双击即用，无需联网） |
+| `scripts/build.py` / `scripts/build_win7.py` | 一键构建脚本（标准版 / Win7 版），含版本核对、PyInstaller 打包；本地辅助齐全时还会跑测试、生成 HTML、部署冒烟 |
+| `scripts/requirements*.txt` | 两条构建链依赖清单 |
 
-说明：仓库只保留**构建 exe 与用户使用所需**的文件。`tests/`、`tools/`、`deploy*.py`、`gen_icon.py`、`qt_smoke.py` 等仅供本地开发与回归，不发布；`py/`（用户自备插件脚本）、`py.json`（个人配置）、`*.exe`、`dist/`、`build/`、`.workbuddy/` 等亦不纳入仓库（见 `.gitignore`）。`data/` 词库随 exe 打包，属于必需文件，保留在仓库。干净克隆缺少本地辅助目录时，两个构建脚本会自动跳过测试、HTML 生成与部署冒烟，仍可直接打包 exe。
+说明：仓库采用标准布局——源码 `src/`、资源 `assets/`、文档 `docs/`、构建脚本 `scripts/`。`tests/` 与 `_local/`（本地开发脚本、日志、产物、旧备份）仅供本地开发与回归，不发布；`py/`（用户自备插件脚本）、`py.json`（个人配置）、`*.exe`、`dist/`、`build/`、`.workbuddy/` 等亦不纳入仓库（见 `.gitignore`）。`assets/data/` 词库随 exe 打包，属于必需文件，保留在仓库。干净克隆缺少本地辅助目录时，两个构建脚本会自动跳过测试、HTML 生成与部署冒烟，仍可直接打包 exe。
 
 > **本仓库只发布「纯工具源码」**，不含任何个人源数据与账号凭证。四条红线（均在 `.gitignore` 中落实）：
 > ① 个人影视仓配置文件；② 个人源「仓库目录」（默认 `py/`，可由用户改指到任意目录）；
@@ -124,9 +126,9 @@ python injector.py --live-scan
 ## 🛠️ 从源码构建
 
 ```
-pip install -r requirements.txt
-python build.py         # 标准版（需要 PySide6）
-python build_win7.py    # Win7 版（需要 PySide2）
+pip install -r scripts/requirements.txt
+python scripts/build.py         # 标准版（需要 PySide6）
+python scripts/build_win7.py    # Win7 版（需要 PySide2）
 ```
 
 版本号统一在 `injector.py` 顶部 `APP_VERSION` 定义，采用语义化三段式 `major.minor.patch`（如 `v1.4.0`）；构建脚本据此命名产物并做一致性核对，同时输出两条链路的 exe。

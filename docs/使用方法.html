@@ -146,7 +146,7 @@ tbody tr:nth-child(even){background:var(--card);}
 <main>
   <div class="top-note">本页由 <code>使用方法.md</code> 自动生成 · v1.4.0 —— 侧边栏可直接跳转章节。</div>
 <h1 id="top">源管家 使用方法</h1>
-<blockquote><p>绿色单文件 exe，双击即用图形界面（不弹控制台黑窗）。 命令行为高级用法：需用源码 <code>python injector.py &lt;参数&gt;</code> 运行（打包后的 exe 只出图形界面）。 本文按「我要做什么」组织，可直接按场景查阅。</p><p>🎉 <strong>当前版本：<code>1.4.0</code></strong>（语义化三段式：主版本.次版本.修订号）。<strong>主窗口与所有对话框的标题栏都带版本后缀</strong>， 例如 <code>D:\myrepo — 源管家 v1.4.0</code>，提示弹窗也会自动补上——想确认版本看标题栏即可。</p><p>两种可执行文件（同一份源码产出，详见文末）： <code>源管家 v1.4.0.exe</code>（Win10+，Qt6） · <code>源管家 v1.4.0-Win7.exe</code>（Win7，Qt5）</p></blockquote>
+<blockquote><p>绿色单文件 exe，双击即用图形界面（不弹控制台黑窗）。 命令行为高级用法：需用源码 <code>python src/injector.py &lt;参数&gt;</code> 运行（打包后的 exe 只出图形界面）。 本文按「我要做什么」组织，可直接按场景查阅。</p><p>🎉 <strong>当前版本：<code>1.4.0</code></strong>（语义化三段式：主版本.次版本.修订号）。<strong>主窗口与所有对话框的标题栏都带版本后缀</strong>， 例如 <code>D:\myrepo — 源管家 v1.4.0</code>，提示弹窗也会自动补上——想确认版本看标题栏即可。</p><p>两种可执行文件（同一份源码产出，详见文末）： <code>源管家 v1.4.0.exe</code>（Win10+，Qt6） · <code>源管家 v1.4.0-Win7.exe</code>（Win7，Qt5）</p></blockquote>
 <hr>
 <h2 id="first">0. 第一次使用</h2>
 <ol><li>双击 <code>源管家 v&lt;版本&gt;.exe</code>（本版为 <code>源管家 v1.4.0.exe</code>；版本号是三段式 <code>主.次.修订</code>）。</li><li>点「选择…」选中<strong>仓库目录</strong>（里面应有配置文件和 <code>py/</code> 文件夹）。</li><li>配置文件一般留空即可——程序会自动识别（主窗口状态标签显示「已加载 xxx.json · 站点 N 个」即成功；窗口标题为「仓库路径 — 源管家 v&lt;版本&gt;」，版本号在所有标题栏与「ℹ 关于」里都能看到）。</li><li>如果你的配置文件不是自动识别到的那一个：<strong>点「配置文件」框右侧的 ▼</strong>，下拉直接列出仓库目录里的全部候选 JSON（py.json 优先），点选即加载；也可以手动输入文件名（如 <code>12.json</code>）后回车，或点「自动识别」重试。切换仓库目录后下拉候选会自动刷新。</li></ol>
@@ -296,7 +296,7 @@ tbody tr:nth-child(even){background:var(--card);}
 <hr>
 <h2 id="sec-8">网页版（带书签目录）</h2>
 <p>本文件会由构建流水线自动渲染成 <strong><code>使用方法.html</code></strong>（单文件、零外链、可离线双击打开）： 左侧固定侧边栏就是全书签目录，点标题直接跳转、滚动时自动高亮当前章节；窄屏自动折叠成 抽屉（左上角 ☰）。深浅色跟随系统。</p>
-<p>手动重新生成：<code>python tools/md2html.py</code>（源文件改了就跑一次；<code>--check</code> 只做校验不写盘）。该脚本仅本地开发保留、不随仓库发布；仓库中已有生成好的 <code>使用方法.html</code> 可直接使用。</p>
+<p>手动重新生成：<code>python _local/tools/md2html.py</code>（源文件改了就跑一次；<code>--check</code> 只做校验不写盘）。该脚本位于本地开发目录 <code>_local/</code>，不随仓库发布；仓库中已有生成好的 <code>docs/使用方法.html</code> 可直接使用。</p>
 </main>
 </div>
 <button id="gotop" aria-label="回到顶部">↑</button>

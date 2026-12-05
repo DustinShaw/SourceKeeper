@@ -4,8 +4,8 @@
 # 打包机无需再写死 site-packages 路径 —— 用哪个 python 跑，就自动用哪个环境分析依赖。
 
 a = Analysis(
-    ['injector.py'],
-    pathex=[],
+    ['src/injector.py'],
+    pathex=['src'],
     binaries=[],
     # 外置词库（可编辑的本地文本文件）随 exe 一并分发到 data/ 目录：
     #   分类词库.txt        —— 分类识别用（成人/短剧/直播/音乐/音频/点播）
@@ -13,8 +13,8 @@ a = Analysis(
     # 运行时 pyinj_kw.get_data_dir() 会优先在 exe 同目录的 data/ 下找它们；
     # 用户可直接编辑这两个文件定制词库，无需重新打包。
     datas=[
-        ('data/分类词库.txt', 'data'),
-        ('data/域名特征库.txt', 'data'),
+        ('assets/data/分类词库.txt', 'data'),
+        ('assets/data/域名特征库.txt', 'data'),
     ],
     # 源测活：被测 py 源是 exec 动态加载的，PyInstaller 的静态分析看不见它们的
     # import，必须在 hiddenimports 显式打包（宿主程序 PyLoader 同样自带这些库）。
@@ -97,5 +97,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=['icon.ico'],
+    icon=['assets/icon.ico'],
 )

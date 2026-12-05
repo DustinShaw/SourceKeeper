@@ -33,7 +33,8 @@ def get_app_dir():
     """绿色运行：优先用 exe 所在目录，否则当前文件目录。"""
     if getattr(sys, "frozen", False):
         return os.path.dirname(sys.executable)
-    return os.path.dirname(os.path.abspath(__file__))
+    # 源码布局：模块在 src/ 下，仓库根是它的上一级（配置项默认相对仓库根）
+    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def strip_jsonc_comments(text):

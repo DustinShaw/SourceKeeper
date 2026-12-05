@@ -9,16 +9,16 @@
 #   其余第三方与标准库 hiddenimports 与 Win10 版完全一致（源测活 exec 动态加载的
 #   import 静态分析同样看不见）。
 a = Analysis(
-    ['injector.py'],
-    pathex=[],
+    ['src/injector.py'],
+    pathex=['src'],
     binaries=[],
     # 外置词库随 exe 分发到 data/（分类识别/网络诊断用，用户可编辑免重打包）：
     #   分类词库.txt        —— 分类识别（成人/短剧/直播/音乐/音频/点播）
     #   域名特征库.txt —— 网络诊断（命中即提示「需代理」）
     # 与标准版 PyInjector.spec 对齐（2026-09-29 白天新增 pyinj_kw/pyinj_netdiag 后补齐）。
     datas=[
-        ('data/分类词库.txt', 'data'),
-        ('data/域名特征库.txt', 'data'),
+        ('assets/data/分类词库.txt', 'data'),
+        ('assets/data/域名特征库.txt', 'data'),
     ],
     # ---- Qt5 绑定：PySide2（Qt6 版这里是 PySide6，Win7 用不了）----
     # PySide2 5.15.2.1 是 PyPI 上的最新版，Qt5.15；下面 hiddenimports 显式点名它的三个模块，
@@ -80,5 +80,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=['icon.ico'],
+    icon=['assets/icon.ico'],
 )
